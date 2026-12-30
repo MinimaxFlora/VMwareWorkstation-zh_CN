@@ -16,3 +16,7 @@ All notable changes to this project are documented here. The format follows
   coverage, Chinese tray where needed, and pre-patched `vmwarebase.dll` /
   `vmnetcfg.exe` for the Virtual Network Editor, all hash-pinned per build.
 - `scripts/package.py` builds the packs locally; publishing is manual.
+- Install-order documentation clarified after a real-machine report:
+  reboot first when the official installer asks (exit code 3010), verify
+  the English build starts, then copy the pack; mixed-version official
+  files (entry-point error in `vmwarecui.dll`) need a repair install.

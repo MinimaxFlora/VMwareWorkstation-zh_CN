@@ -19,17 +19,24 @@
 
 三个版本是三个不同的翻译包，版本必须严格对应：装的哪个 build，就用哪个汉化包。每个 release 里还有 `SHA256SUMS.txt` 核对哈希。
 
-## 使用方法（三步）
+## 使用方法
 
-1. 安装官方版 VMware Workstation，提示重启就先重启。
-2. 关闭 VMware，解压对应版本汉化包，把里面全部文件复制到 VMware 安装目录覆盖（默认 `C:\Program Files\VMware\VMware Workstation`；覆盖前先备份同名原文件 `vmwarebase.dll`、`vmnetcfg.exe`，26H1u1 / 26H2 还有 `vmware-tray.exe`）。
-3. 打开 `%APPDATA%\VMware\preferences.ini`（没有就新建），加入一行 `pref.locale = "zh_CN"`，然后打开 VMware。
+顺序不能乱：官方版没装完整之前不要复制汉化文件。
+
+1. 安装官方版 VMware Workstation。安装程序提示重启（或退出码 3010）就**必须先重启**，重启完成前不要复制任何汉化文件——此时官方文件还没全部落地，提前覆盖会造成文件版本不一致。
+2. 重启后先打开一次 VMware，确认英文版能正常启动，再完全关闭（包括托盘图标退出）。英文版打不开就不要汉化，先重新运行对应版本官方安装包做修复安装，修好能正常启动再继续。
+3. 解压对应版本汉化包，把里面全部文件复制到 VMware 安装目录覆盖（默认 `C:\Program Files\VMware\VMware Workstation`；覆盖前先备份同名原文件 `vmwarebase.dll`、`vmnetcfg.exe`，26H1u1 / 26H2 还有 `vmware-tray.exe`）。
+4. 打开 `%APPDATA%\VMware\preferences.ini`（没有就新建），加入一行 `pref.locale = "zh_CN"`，然后打开 VMware。
 
 主界面、托盘、虚拟网络编辑器即为简体中文。
 
 恢复英文：删掉安装目录的 `messages\zh_CN`，把备份的原文件复制回去，去掉 `preferences.ini` 里的 `pref.locale` 行。
 
 提示：复制时提示文件被占用，就重启电脑后不要打开 VMware，立刻复制。
+
+### 报错「无法定位程序输入点 … 于动态链接库 vmwarecui.dll」
+
+`vmwarecui.dll` 不在汉化包内，这个报错是官方文件版本不一致：官方安装提示重启但没重启（退出码 3010 文件未落全）、或安装目录混了不同版本的文件。处理：重启电脑，重新运行对应版本官方安装包修复安装到同一目录，先确认英文版能正常启动，再按上面顺序复制汉化。
 
 ## 汉化内容
 

@@ -1,0 +1,49 @@
+name: Bug report
+description: Report a problem with the Chinese installer
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please do not include passwords, tokens or
+        subscription URLs in logs or screenshots.
+  - type: dropdown
+    id: version
+    attributes:
+      label: Installer version
+      options:
+        - 26H2
+        - 26H1
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 26H2 (build 26300), x64
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what actually happened.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Downloaded VMware-Workstation-Full-26H2-25993741.exe from the 26H2 release
+        2. Verified SHA256 against SHA256SUMS.txt
+        3. Ran the installer
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Installer messages, exit codes, or screenshots with secrets removed.

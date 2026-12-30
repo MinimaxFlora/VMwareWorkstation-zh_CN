@@ -1,0 +1,87 @@
+{
+  "defaultVersion": "26H2",
+  "versions": {
+    "25H2": {
+      "label": "25H2",
+      "ready": false,
+      "productVersion": "",
+      "build": "",
+      "official": {
+        "fileName": "",
+        "url": "",
+        "size": 0,
+        "sha256": ""
+      },
+      "localization": {
+        "repository": "",
+        "commit": "",
+        "directory": "",
+        "replaceTray": false,
+        "files": []
+      }
+    },
+    "26H1": {
+      "label": "26H1",
+      "ready": false,
+      "productVersion": "",
+      "build": "",
+      "official": {
+        "fileName": "",
+        "url": "",
+        "size": 0,
+        "sha256": ""
+      },
+      "localization": {
+        "repository": "",
+        "commit": "",
+        "directory": "",
+        "replaceTray": false,
+        "files": []
+      }
+    },
+    "26H2": {
+      "build": "25993741",
+      "label": "26H2",
+      "localization": {
+        "commit": "00d883d51709a606a795f54f4c35af04b1e77659",
+        "directory": "full-zh_CN/26H2",
+        "files": [
+          {
+            "name": "vmui-zh_CN.dll",
+            "sha256": "33ccac6bfdd5c7d27296d3864f5a46ca5b470c1ed62dca03f12ed7b379420028",
+            "size": 170928,
+            "target": "zh_CN"
+          },
+          {
+            "name": "vmappsdk-zh_CN.dll",
+            "sha256": "a3c53132cf2da79eab8e6f5cf2e5a7b5de0983a8eebf71f6aae26062dfa5eb21",
+            "size": 13086128,
+            "target": "zh_CN"
+          },
+          {
+            "name": "vmware.vmsg",
+            "sha256": "ce94c41d03c546fa80bb736feecb3e8d12ae4ca1baefb87c425ac27d9c8eb4c5",
+            "size": 621496,
+            "target": "zh_CN"
+          },
+          {
+            "name": "vmware-tray.exe",
+            "sha256": "2030e0eb80a06bfe35d933e7fc5a80868ae1ba14efe72fa9b080086ff6684457",
+            "size": 129456,
+            "target": "root"
+          }
+        ],
+        "replaceTray": true,
+        "repository": "Lunsit/VMware-Workstation-zh_CN"
+      },
+      "official": {
+        "fileName": "VMware-Workstation-Full-26H2-25993741.exe",
+        "sha256": "4ea3df5b039b0532ad1697c9deca5bb654ab1bde667f521f5ba9b86d62cd66fe",
+        "size": 279730976,
+        "url": "https://github.com/MinimaxFlora/VMwareWorkstation-zh_CN/releases/download/official/VMware-Workstation-Full-26H2-25993741.exe"
+      },
+      "productVersion": "26.5.0",
+      "ready": true
+    }
+  }
+}

@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest an improvement or a new VMware version to support
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        New VMware versions need the official installer plus zh_CN resources
+        built for that exact build; resources are never reused across versions.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Request type
+      options:
+        - New VMware version support
+        - Installer improvement
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What would you like
+      description: Describe the feature or version, and why it is useful.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any workaround you use today.

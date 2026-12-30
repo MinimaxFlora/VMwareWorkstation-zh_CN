@@ -27,15 +27,27 @@
 顺序不能乱：官方版没装完整之前不要复制汉化文件。
 
 1. 安装官方版 VMware Workstation。安装程序提示重启（或退出码 3010）就**必须先重启**，重启完成前不要复制任何汉化文件——此时官方文件还没全部落地，提前覆盖会造成文件版本不一致。
-2. 重启后先打开一次 VMware，确认英文版能正常启动，再完全关闭（包括托盘图标退出）。英文版打不开就不要汉化，先重新运行对应版本官方安装包做修复安装，修好能正常启动再继续。
-3. 解压对应版本汉化包，把里面全部文件复制到 VMware 安装目录覆盖（默认 `C:\Program Files\VMware\VMware Workstation`；覆盖前先备份同名原文件 `vmwarebase.dll`、`vmnetcfg.exe`，26H1u1 / 26H2 还有 `vmware-tray.exe`）。
-4. 打开 `%APPDATA%\VMware\preferences.ini`（没有就新建），加入一行 `pref.locale = "zh_CN"`，然后打开 VMware。
+2. 重启后先打开一次 VMware，确认英文版能正常启动，再关闭主窗口。英文版打不开就不要汉化，先重新运行对应版本官方安装包做修复安装，修好能正常启动再继续。任务栏托盘图标右键「退出」是灰色点不动属于正常现象（主窗口开着、有虚拟机在后台运行，或托盘由后台服务托管时会被禁用），不要依赖它，下一步用命令统一结束进程和服务。
+3. 以管理员身份打开 PowerShell，结束 VMware 进程并停止服务（某个服务提示不存在可忽略）：
 
-主界面、托盘、虚拟网络编辑器即为简体中文。
+   ```powershell
+   Stop-Process -Name vmware,vmware-tray,vmware-authd -Force -ErrorAction SilentlyContinue
+   Stop-Service VMAuthdService,VMUSBArbService,"VMware NAT Service",VMnetDHCP -Force
+   ```
 
-恢复英文：删掉安装目录的 `messages\zh_CN`，把备份的原文件复制回去，去掉 `preferences.ini` 里的 `pref.locale` 行。
+4. 解压对应版本汉化包，把里面全部文件复制到 VMware 安装目录覆盖（默认 `C:\Program Files\VMware\VMware Workstation`；覆盖前先备份同名原文件 `vmwarebase.dll`、`vmnetcfg.exe`，26H1u1 / 26H2 还有 `vmware-tray.exe`）。复制完启动服务：
 
-提示：复制时提示文件被占用，就重启电脑后不要打开 VMware，立刻复制。
+   ```powershell
+   Start-Service VMAuthdService,VMUSBArbService,"VMware NAT Service",VMnetDHCP
+   ```
+
+5. 打开 `%APPDATA%\VMware\preferences.ini`（没有就新建），加入一行 `pref.locale = "zh_CN"`，然后打开 VMware。
+
+主界面、托盘、虚拟网络编辑器即为简体中文。详细步骤见 [docs/使用教程.md](docs/使用教程.md)。
+
+恢复英文：先按第 3 步结束进程、停止服务，删掉安装目录的 `messages\zh_CN`，把备份的原文件复制回去，去掉 `preferences.ini` 里的 `pref.locale` 行，再按第 4 步启动服务。
+
+提示：复制时提示文件被占用，就重启电脑后不要打开 VMware，先执行第 3 步停止命令，再立刻复制。
 
 ### 报错「无法定位程序输入点 … 于动态链接库 vmwarecui.dll」
 

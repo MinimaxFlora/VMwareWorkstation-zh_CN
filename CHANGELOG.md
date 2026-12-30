@@ -20,6 +20,12 @@ All notable changes to this project are documented here. The format follows
   reboot first when the official installer asks (exit code 3010), verify
   the English build starts, then copy the pack; mixed-version official
   files (entry-point error in `vmwarecui.dll`) need a repair install.
+- Documentation no longer tells users to quit via the tray icon: its
+  Exit entry is greyed out while the main window is open, a VM runs in
+  the background, or the tray is service-hosted. Tutorial, README and
+  in-pack instructions now close the main window, then stop processes
+  and services from an elevated PowerShell before copying, and start
+  the services again afterwards.
 - Virtual Network Editor patch now forces the zh-CN language ID instead
   of only removing the locale short-circuit, so it shows Chinese even
   when the Windows user language is not Chinese (verified in CI).

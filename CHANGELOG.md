@@ -7,9 +7,23 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- 26H1 version entry placeholder in `versions.json` and workflow version
-  choice; builds fail clearly until its official installer and matching
-  zh_CN resources are provided.
+- Simplified Chinese installers for 25H2, 25H2u1, 26H1 and 26H1u1, and a
+  rebuilt 26H2 installer, all with full-surface localization: Chinese
+  installer wizard, main UI, per-build generated `vmware.vmsg` with 100%
+  target-key coverage, system tray, Virtual Network Editor and Chinese
+  uninstall entry.
+- Per-build Virtual Network Editor patch: `vmwarebase.dll` language-check
+  NOP and `vmnetcfg.exe` Chinese dialog title, applied only when the
+  pinned original hashes match, with backup and restore on uninstall.
+- `scripts/merge-vmsg.py` generating each version's `vmware.vmsg` from the
+  official package's target key set, plus local unit tests for the merge
+  and patch restore logic.
+
+### Changed
+
+- 25H2 / 25H2u1 install to `Program Files (x86)` by default and keep the
+  official tray, which already carries Simplified Chinese resources;
+  26H1 likewise keeps its official Chinese tray.
 
 ## [26H2] - 2026-12-30
 

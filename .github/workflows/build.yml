@@ -9,9 +9,11 @@ on:
         default: 26H2
         type: choice
         options:
-          - 26H2
-          - 26H1
           - 25H2
+          - 25H2u1
+          - 26H1
+          - 26H1u1
+          - 26H2
       publish_release:
         description: Publish the built installer to a GitHub release
         required: true
@@ -32,14 +34,22 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7.0.1
 
-      - name: Install NSIS
+      - name: Install NSIS and 7-Zip
         shell: pwsh
         run: |
-          choco install nsis --yes --no-progress --limit-output
-          if ($LASTEXITCODE -ne 0) { throw "choco install nsis failed: $LASTEXITCODE" }
+          choco install nsis 7zip --yes --no-progress --limit-output
+          if ($LASTEXITCODE -ne 0) { throw "choco install failed: $LASTEXITCODE" }
           $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (-not (Test-Path -LiteralPath $makensis)) { throw "makensis.exe not found: $makensis" }
           & $makensis /VERSION
+          if (-not (Test-Path -LiteralPath "$env:ProgramFiles\7-Zip\7z.exe")) { throw '7z.exe not found.' }
+
+      - name: Run local unit tests
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -v
+          if ($LASTEXITCODE -ne 0) { throw "Python unit tests failed: $LASTEXITCODE" }
+          ./scripts/test-restore.ps1
 
       - name: Download inputs, verify hashes and build installer
         shell: pwsh
@@ -82,7 +92,11 @@ jobs:
 
           卸载：Windows「设置 → 应用」中卸载「VMware Workstation Pro $($entry.label) 简体中文版」，会先恢复英文原文件，再静默卸载 VMware。
 
-          汉化资源提取或改编自 VMware Workstation 安装程序，版权归 VMware / Broadcom 所有。本项目与 Broadcom / VMware 官方无关。汉化方式致谢 Lunsit/VMware-Workstation-zh_CN。
+          汉化范围：中文安装向导、主界面菜单/对话框、vmware.vmsg 词条（目标版 $($entry.localization.vmsg.targetJa.keyCount) 个键 100% 覆盖）、系统托盘、虚拟网络编辑器（vmwarebase.dll 语言判定补丁 + vmnetcfg.exe 中文标题）、中文卸载入口。
+
+          本版汉化来源：$($entry.localization.description)。补丁按 build 锁定：安装时先校验 vmwarebase.dll / vmnetcfg.exe 原始哈希，一致才备份并打补丁，不一致自动跳过；卸载时先恢复原文件。补丁会使这两个文件的 Broadcom 官方签名失效，个别杀毒软件可能误报，介意者请勿安装。
+
+          汉化资源提取或改编自 VMware Workstation 安装程序，版权归 VMware / Broadcom 所有。本项目与 Broadcom / VMware 官方无关。汉化方式致谢 Lunsit/VMware-Workstation-zh_CN，虚拟网络编辑器补丁方法参考 FUHUACHEN0803/VMware-Workstation-zh_CN 并已按本 build 独立定位验证。
           "@
           Set-Content -LiteralPath release-notes.md -Value $notes -Encoding utf8
           gh release view $tag *> $null

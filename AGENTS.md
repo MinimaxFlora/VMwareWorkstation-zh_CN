@@ -6,9 +6,10 @@ Instructions for AI agents working in this repository.
 
 `VMwareWorkstation-zh_CN` packages VMware Workstation with a Simplified
 Chinese UI as a single installer per version. The official installer is
-embedded, run silently, then zh_CN resources, the Chinese tray and
-`pref.locale = "zh_CN"` are applied. This is an unofficial project, not
-affiliated with Broadcom or VMware.
+embedded, run silently, then zh_CN resources, the tray strategy,
+`pref.locale = "zh_CN"` and the per-build Virtual Network Editor patch
+are applied. This is an unofficial project, not affiliated with Broadcom
+or VMware.
 
 ## Layout
 
@@ -17,6 +18,12 @@ affiliated with Broadcom or VMware.
 - `build.ps1` — downloads and verifies inputs, compiles with NSIS.
 - `installer/` — NSIS script, locale script, installer notice.
 - `scripts/smoke-test.ps1` — CI silent-install smoke test.
+- `scripts/merge-vmsg.py` — generates each version's `vmware.vmsg` from
+  the official package's target key set (100% coverage, placeholders).
+- `installer/Apply-Patches.ps1` — Virtual Network Editor patch apply and
+  restore, gated on pinned original hashes.
+- `localization/vmsg-manual.json` — manual translations for keys with no
+  published Chinese text.
 - `README.md` + `README.en.md` / `README.zh-TW.md` / `README.ja.md` /
   `README.ko.md` — five-language user docs; keep all five in sync, fully
   translated, no English fallback.
@@ -26,8 +33,10 @@ affiliated with Broadcom or VMware.
 - Version data lives in `versions.json` only; never hard-code labels,
   builds, URLs or hashes elsewhere. Adding a version means adding one
   config entry.
-- Never reuse another version's package or resources. An entry that is not
-  ready must fail the build, listing what is missing.
+- Never reuse another version's package or resources without documented
+  per-build evidence (resource ID and vmsg key-set comparison recorded in
+  `versions.json`). An entry that is not ready must fail the build,
+  listing what is missing.
 - Official installers live in the `official` release as build inputs;
   Chinese installers publish to the release named after the version label,
   keeping the official file name.
@@ -40,8 +49,10 @@ affiliated with Broadcom or VMware.
   including in docs and commit messages.
 - The installer stays unsigned; do not add code-signing logic or
   self-signed certificates. Ship `SHA256SUMS.txt` and the SmartScreen note.
-- No `vmwarebase.dll` patching, no SLIC/MSDM/Mac unlock, no component
-  removal.
+- `vmwarebase.dll` / `vmnetcfg.exe` patching is limited to the Virtual
+  Network Editor localization, located and verified per build (unique
+  pattern, pinned original/patched hashes, backup and restore, skip on
+  hash mismatch). No SLIC/MSDM/Mac unlock, no component removal.
 - Pushing, triggering builds, tagging and publishing are separate gates;
   do each only on the maintainer's explicit instruction for that step.
 - Report honestly what was verified and what was not (CI runner vs. real

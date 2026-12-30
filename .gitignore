@@ -5,3 +5,4 @@ dist/
 *.dll
 *.vmsg
 *.download
+__pycache__/

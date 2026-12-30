@@ -32,7 +32,7 @@
 
    ```powershell
    Stop-Service VMAuthdService,VMUSBArbService,"VMware NAT Service",VMnetDHCP -Force -ErrorAction SilentlyContinue
-   Stop-Process -Name vmware,vmware-tray,vmware-authd,vmware-usbarbitrator64,vmnetdhcp,vmnat -Force -ErrorAction SilentlyContinue
+   Stop-Process -Name vmware,vmware-tray,vmware-authd,vmware-usbarbitrator64,vmnetdhcp,vmnat,dllhost -Force -ErrorAction SilentlyContinue
    Start-Sleep -Seconds 5
    ```
 

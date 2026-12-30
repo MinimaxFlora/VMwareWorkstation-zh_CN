@@ -101,7 +101,7 @@ def instructions(label: str, entry: dict, files: list[tuple[str, str]]) -> str:
         "   不要依赖它，下一步用命令统一结束进程和服务。",
         "3. 以管理员身份打开 PowerShell，执行（某个服务提示不存在可忽略）：",
         '   Stop-Service VMAuthdService,VMUSBArbService,"VMware NAT Service",VMnetDHCP -Force -ErrorAction SilentlyContinue',
-        "   Stop-Process -Name vmware,vmware-tray,vmware-authd,vmware-usbarbitrator64,vmnetdhcp,vmnat -Force -ErrorAction SilentlyContinue",
+        "   Stop-Process -Name vmware,vmware-tray,vmware-authd,vmware-usbarbitrator64,vmnetdhcp,vmnat,dllhost -Force -ErrorAction SilentlyContinue",
         "   Start-Sleep -Seconds 5",
         "4. 解压本汉化包（打开到能看到 messages 文件夹的那一层），把除使用说明.txt、",
         "   SHA256SUMS.txt 外的文件和 messages 文件夹复制到 VMware 安装目录覆盖",

@@ -29,6 +29,16 @@ class MergeVmsgTest(unittest.TestCase):
             self.assertEqual(report["coveragePercent"], 100.0)
             self.assertEqual(report["addedFromSupplement"], 1)
 
+    def test_manual_entry_overrides_untranslated_base_text(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ja = self.write(directory, "ja.vmsg", 'a = "Generation"\n')
+            es = self.write(directory, "es.vmsg", 'a = "Generation"\n')
+            base = self.write(directory, "base.vmsg", 'a = "Generation"\n')
+            manual = self.write(directory, "manual.json", '{"a": "代"}')
+            output, report = merge_vmsg.merge(ja, es, base, None, manual)
+            self.assertIn('a = "代"'.encode(), output)
+            self.assertEqual(report["overriddenFromManual"], 1)
+
     def test_missing_translation_fails(self):
         with tempfile.TemporaryDirectory() as directory:
             ja = self.write(directory, "ja.vmsg", 'a = "x"\n')

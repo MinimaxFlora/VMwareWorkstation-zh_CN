@@ -81,6 +81,13 @@ def merge(target_ja, target_es, base, supplement, manual):
             raise ValueError(f"no Chinese translation available for target key: {key}")
         zh_order.append(key)
 
+    # Manual entries also correct published text that audit found untranslated.
+    overridden_manual = 0
+    for key, value in manual_entries.items():
+        if key in ja and zh.get(key) != value:
+            zh[key] = value
+            overridden_manual += 1
+
     corrections = []
     for key in ja_order:
         if placeholders(zh[key]) in (placeholders(ja[key]), placeholders(es[key])):
@@ -110,6 +117,7 @@ def merge(target_ja, target_es, base, supplement, manual):
         "coveragePercent": 100.0,
         "addedFromSupplement": added_supplement,
         "addedFromManual": added_manual,
+        "overriddenFromManual": overridden_manual,
         "placeholderCorrections": corrections,
         "placeholderMismatches": 0,
         "outputKeys": len(zh_order),

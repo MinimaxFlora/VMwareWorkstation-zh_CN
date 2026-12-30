@@ -7,6 +7,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Tutorial literal re-test on Windows CI found the stop commands could
+  error out or leave `vmwarebase.dll` locked: they now also end the USB
+  arbitrator / NAT / DHCP processes, ignore missing or already-stopped
+  services, and wait 5 seconds for files to unlock. Tutorial also
+  clarifies elevated PowerShell, nested unzip folders, excluding the
+  two .txt files when copying, opening preferences.ini with notepad,
+  hidden tray icons and the network editor UAC prompt.
+
 - Switched from single-file Chinese installers to per-version Simplified
   Chinese replacement packs (zip) for 26H1, 26H1u1 and 26H2: install the
   official build, copy the pack over the install directory, set

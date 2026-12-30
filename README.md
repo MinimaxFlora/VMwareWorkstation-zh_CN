@@ -31,14 +31,15 @@
 3. 以管理员身份打开 PowerShell，结束 VMware 进程并停止服务（某个服务提示不存在可忽略）：
 
    ```powershell
-   Stop-Process -Name vmware,vmware-tray,vmware-authd -Force -ErrorAction SilentlyContinue
-   Stop-Service VMAuthdService,VMUSBArbService,"VMware NAT Service",VMnetDHCP -Force
+   Stop-Process -Name vmware,vmware-tray,vmware-authd,vmware-usbarbitrator64,vmnetdhcp,vmnat -Force -ErrorAction SilentlyContinue
+   Stop-Service VMAuthdService,VMUSBArbService,"VMware NAT Service",VMnetDHCP -Force -ErrorAction SilentlyContinue
+   Start-Sleep -Seconds 5
    ```
 
-4. 解压对应版本汉化包，把里面全部文件复制到 VMware 安装目录覆盖（默认 `C:\Program Files\VMware\VMware Workstation`；覆盖前先备份同名原文件 `vmwarebase.dll`、`vmnetcfg.exe`，26H1u1 / 26H2 还有 `vmware-tray.exe`）。复制完启动服务：
+4. 解压对应版本汉化包，把里面除 `使用说明.txt`、`SHA256SUMS.txt` 外的文件和 `messages` 文件夹复制到 VMware 安装目录覆盖（默认 `C:\Program Files\VMware\VMware Workstation`；覆盖前先备份同名原文件 `vmwarebase.dll`、`vmnetcfg.exe`，26H1u1 / 26H2 还有 `vmware-tray.exe`）。复制完启动服务：
 
    ```powershell
-   Start-Service VMAuthdService,VMUSBArbService,"VMware NAT Service",VMnetDHCP
+   Start-Service VMAuthdService,VMUSBArbService,"VMware NAT Service",VMnetDHCP -ErrorAction SilentlyContinue
    ```
 
 5. 打开 `%APPDATA%\VMware\preferences.ini`（没有就新建），加入一行 `pref.locale = "zh_CN"`，然后打开 VMware。

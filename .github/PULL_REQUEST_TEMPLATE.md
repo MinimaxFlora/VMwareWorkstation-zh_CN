@@ -7,17 +7,16 @@
 - [ ] Bug fix
 - [ ] New VMware version support
 - [ ] Documentation or translation
-- [ ] CI / repository maintenance
+- [ ] Repository maintenance
 - [ ] Other:
 
 ## Testing
 
-<!-- Be specific and honest: local compile, CI smoke test, or real machine? -->
+<!-- Be specific and honest: local packaging, or real machine? -->
 
-- [ ] PowerShell scripts parse and pass PSScriptAnalyzer
-- [ ] NSIS script compiles without warnings
-- [ ] Workflow passes actionlint
-- [ ] Silent install tested — environment and VMware version:
+- [ ] `python3 scripts/package.py` builds the affected packs
+- [ ] `python3 -m unittest discover -s tests` passes
+- [ ] File replacement tested — environment and VMware version:
 - [ ] Not tested on a real machine (explain why)
 
 ## Safety checklist
@@ -25,7 +24,7 @@
 - [ ] Version data changed only in `versions.json`; no hard-coded labels,
       builds, URLs or hashes elsewhere
 - [ ] No other version's package or resources reused; incomplete entries
-      still fail the build clearly
+      still fail packaging clearly
 - [ ] No binaries (official installer, DLLs, built exe) committed
 - [ ] No secrets (passwords, tokens, certificates) in code, docs, or logs
 - [ ] No SLIC/MSDM/Mac unlock or component removal; any `vmwarebase.dll` patch stays limited to the per-build Virtual Network Editor localization

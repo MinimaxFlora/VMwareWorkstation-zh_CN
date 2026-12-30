@@ -1,64 +1,49 @@
 # Contributing to VMwareWorkstation-zh_CN
 
 Thanks for your interest in improving the VMware Workstation Simplified
-Chinese installer. This document explains how to build, what to check before
-opening a pull request, and the conventions this repository follows.
+Chinese replacement packs.
 
 ## Repository layout
 
 | Path | Purpose |
 | --- | --- |
-| `versions.json` | All version data: official package, localization resources, hashes, readiness |
-| `build.ps1` | Downloads and verifies inputs, compiles the installer with NSIS |
-| `installer/` | NSIS script, locale script, installer notice |
-| `scripts/smoke-test.ps1` | CI silent-install smoke test |
+| `versions.json` | All version data: official package, localization resources, patch data, hashes |
+| `scripts/package.py` | Builds each version's pack zip |
+| `scripts/merge-vmsg.py` | Generates and verifies `vmware.vmsg` per version |
 | `README.md` | Chinese user documentation |
 
 ## Development setup
 
-You need Windows and [NSIS 3](https://nsis.sourceforge.io/) (`choco install nsis -y`).
+You need Python 3 and 7-Zip.
 
-```powershell
+```bash
 git clone https://github.com/MinimaxFlora/VMwareWorkstation-zh_CN.git
 cd VMwareWorkstation-zh_CN
-./build.ps1 -Version 26H2
+python3 scripts/package.py 26H2
+python3 -m unittest discover -s tests -v
 ```
 
-The build downloads the official installer from the `official` release and
-the pinned zh_CN resources, verifies every size and SHA256, and produces
-`dist/VMware-Workstation-Full-<version>-<build>.exe` plus `SHA256SUMS.txt`.
+Packaging downloads or reuses cached inputs, verifies every size and
+SHA256 against `versions.json`, and produces
+`dist/VMware-Workstation-<version>-zh_CN.zip`. There is no CI workflow;
+packaging and publishing are manual.
 
-## Before you open a pull request
-
-- PowerShell scripts parse cleanly and pass PSScriptAnalyzer (Error/Warning).
-- The NSIS script compiles with `makensis` without warnings.
-- The workflow passes actionlint.
-- Behavior changes are verified by a real silent install where possible;
-  state honestly what was and was not tested (CI runner vs. real machine).
-
-## Code conventions
+## Conventions
 
 - **Version data lives in `versions.json` only.** Do not hard-code version
-  labels, builds, URLs or hashes in scripts, NSIS or workflows. Adding a
-  version means adding one config entry (see README, "Adding a new version").
-- **Never reuse another version's resources.** An entry that is not ready
-  (`ready: false` or missing fields) must fail the build with a clear list
-  of what is missing.
+  labels, builds, URLs or hashes in scripts.
+- **Never reuse another version's resources** without documented per-build
+  evidence recorded in `versions.json`.
 - **Comments explain Why, not What.** One line, in English, only where the
-  reasoning is not obvious from the code: complex logic, compatibility
-  quirks, risks, and decisions. Keep license and security headers intact.
-  Comment-only changes must never alter logic.
-- **No binaries in git.** Official installers, DLLs and built executables
-  are downloaded at build time and verified by SHA256; `.gitignore` enforces
-  this.
-- **No secrets.** Passwords, tokens and certificates must never be committed,
-  including in tests, docs and commit messages.
-- **Keep README.md current** with every user-visible change.
+  reasoning is not obvious.
+- **No binaries in git.** Official installers and DLLs are verified inputs,
+  never committed.
+- **No secrets** in code, tests, docs or commit messages.
+- **Keep README.md current** with every user-visible change, and state
+  honestly what was and was not tested.
 
 ## Release process
 
-Releases are separate from pushing code. The `Build zh_CN installer`
-workflow is manual-only: pick a version, it builds, smoke-tests a silent
-install, and publishes the Chinese installer to the release named after the
-version label, keeping the official file name. The `official` release holds
-official installers as build inputs only.
+Releases are separate from pushing code. Each version's pack zip is
+uploaded manually to the release named after the version label; the
+`official` release holds official installers only.

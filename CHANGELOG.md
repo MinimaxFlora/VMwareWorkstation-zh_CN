@@ -5,33 +5,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-### Added
-
-- Simplified Chinese installers for 26H1 and 26H1u1, and a rebuilt 26H2
-  installer, all with full-surface localization: Chinese
-  installer wizard, main UI, per-build generated `vmware.vmsg` with 100%
-  target-key coverage, system tray, Virtual Network Editor and Chinese
-  uninstall entry.
-- Per-build Virtual Network Editor patch: `vmwarebase.dll` language-check
-  NOP and `vmnetcfg.exe` Chinese dialog title, applied only when the
-  pinned original hashes match, with backup and restore on uninstall.
-- `scripts/merge-vmsg.py` generating each version's `vmware.vmsg` from the
-  official package's target key set, plus local unit tests for the merge
-  and patch restore logic.
-
 ### Changed
 
-- 26H1 keeps its official tray, which already carries Simplified Chinese
-  resources; 26H1u1 / 26H2 use the Chinese tray.
-
-## [26H2] - 2026-12-30
-
-### Added
-
-- Single-file Simplified Chinese installer for VMware Workstation Pro 26H2
-  (26.5.0 build 25993741): silent official install, zh_CN language files,
-  Chinese tray, `pref.locale = "zh_CN"`, backup and restore on uninstall.
-- Parameterized build system: `versions.json`, `build.ps1 -Version`,
-  manual GitHub Actions workflow with version choice, silent-install smoke
-  test, and publishing to the per-version release.
-- `official` release holding official installers as build inputs.
+- Switched from single-file Chinese installers to per-version Simplified
+  Chinese replacement packs (zip) for 26H1, 26H1u1 and 26H2: install the
+  official build, copy the pack over the install directory, set
+  `pref.locale = "zh_CN"`. No installer, no apply script, no CI workflow.
+- Each pack mirrors the install directory: `messages/zh_CN` language
+  files with per-build generated `vmware.vmsg` at 100% target-key
+  coverage, Chinese tray where needed, and pre-patched `vmwarebase.dll` /
+  `vmnetcfg.exe` for the Virtual Network Editor, all hash-pinned per build.
+- `scripts/package.py` builds the packs locally; publishing is manual.

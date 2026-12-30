@@ -6,9 +6,7 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
-# PowerShell and NSIS are Windows tools; CRLF keeps editors and makensis happy.
-[*.{ps1,nsi}]
-end_of_line = crlf
+[*.py]
 indent_style = space
 indent_size = 4
 

@@ -1,0 +1,101 @@
+name: Build zh_CN installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build (must be ready in versions.json)
+        required: true
+        default: 26H2
+        type: choice
+        options:
+          - 26H2
+          - 26H1
+      publish_release:
+        description: Publish the built installer to a GitHub release
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build and smoke test
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          choco install nsis --yes --no-progress --limit-output
+          if ($LASTEXITCODE -ne 0) { throw "choco install nsis failed: $LASTEXITCODE" }
+          $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path -LiteralPath $makensis)) { throw "makensis.exe not found: $makensis" }
+          & $makensis /VERSION
+
+      - name: Download inputs, verify hashes and build installer
+        shell: pwsh
+        run: ./build.ps1 -Version $env:VERSION
+
+      - name: Smoke test silent installation
+        shell: pwsh
+        run: ./scripts/smoke-test.ps1 -Version $env:VERSION
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: VMwareWorkstation-${{ inputs.version }}-zh_CN
+          path: |
+            dist/*.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Publish release
+        if: inputs.publish_release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $config = Get-Content versions.json -Raw | ConvertFrom-Json
+          $entry = $config.versions.$env:VERSION
+          if (-not $entry) { throw "Version '$env:VERSION' is not in versions.json." }
+          $tag = $entry.label
+          $installerName = $entry.official.fileName
+          $assets = @("dist/$installerName", 'dist/SHA256SUMS.txt')
+          foreach ($asset in $assets) {
+            if (-not (Test-Path -LiteralPath $asset)) { throw "Release asset not found: $asset" }
+          }
+          $notes = @"
+          VMware Workstation Pro $($entry.label) ($($entry.productVersion) build $($entry.build)) 简体中文版单文件安装程序（非官方汉化版）。
+
+          下载 $installerName 后双击安装即可：程序会静默安装官方版并自动套用简体中文汉化，安装完成打开即是中文界面。安装前请关闭正在运行的 VMware Workstation 和所有虚拟机。
+
+          本安装包未做代码签名，SmartScreen 若弹「未知发布者」，先用 SHA256SUMS.txt 核对下载文件哈希，一致后再点「更多信息 → 仍要运行」。
+
+          卸载：Windows「设置 → 应用」中卸载「VMware Workstation Pro $($entry.label) 简体中文版」，会先恢复英文原文件，再静默卸载 VMware。
+
+          汉化资源提取或改编自 VMware Workstation 安装程序，版权归 VMware / Broadcom 所有。本项目与 Broadcom / VMware 官方无关。汉化方式致谢 Lunsit/VMware-Workstation-zh_CN。
+          "@
+          Set-Content -LiteralPath release-notes.md -Value $notes -Encoding utf8
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag @assets --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Uploading release assets failed: $LASTEXITCODE" }
+            gh release edit $tag `
+              --title "VMware Workstation Pro $($entry.label) 简体中文版" `
+              --notes-file release-notes.md
+          }
+          else {
+            gh release create $tag @assets `
+              --title "VMware Workstation Pro $($entry.label) 简体中文版" `
+              --notes-file release-notes.md
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Publishing release failed: $LASTEXITCODE" }
+          gh release view $tag --json url --jq .url

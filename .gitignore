@@ -1,0 +1,7 @@
+# Downloaded official installer and language resources: never commit binaries.
+build/
+dist/
+*.exe
+*.dll
+*.vmsg
+*.download

@@ -1,87 +1,293 @@
 {
   "defaultVersion": "26H2",
   "versions": {
-    "25H2": {
-      "label": "25H2",
-      "ready": false,
-      "productVersion": "",
-      "build": "",
-      "official": {
-        "fileName": "",
-        "url": "",
-        "size": 0,
-        "sha256": ""
-      },
-      "localization": {
-        "repository": "",
-        "commit": "",
-        "directory": "",
-        "replaceTray": false,
-        "files": []
-      }
-    },
     "26H1": {
       "label": "26H1",
-      "ready": false,
-      "productVersion": "",
-      "build": "",
+      "ready": true,
+      "productVersion": "26.0.0",
+      "build": "25388281",
+      "architecture": "x64",
+      "defaultInstallDir": "ProgramFiles64",
       "official": {
-        "fileName": "",
-        "url": "",
-        "size": 0,
-        "sha256": ""
+        "fileName": "VMware-Workstation-Full-26H1-25388281.exe",
+        "url": "https://github.com/MinimaxFlora/VMwareWorkstation-zh_CN/releases/download/official/VMware-Workstation-Full-26H1-25388281.exe",
+        "size": 287670872,
+        "sha256": "a0ef9087607d9cad20b08139e73e41242e044ad5bd8cee141d3bad314586737f"
       },
       "localization": {
-        "repository": "",
-        "commit": "",
-        "directory": "",
-        "replaceTray": false,
-        "files": []
-      }
-    },
-    "26H2": {
-      "build": "25993741",
-      "label": "26H2",
-      "localization": {
+        "repository": "Lunsit/VMware-Workstation-zh_CN",
         "commit": "00d883d51709a606a795f54f4c35af04b1e77659",
-        "directory": "full-zh_CN/26H2",
+        "directory": "full-zh_CN/26H1u1",
+        "description": "26H1u1 完整汉化资源（x64，资源 ID 与 26H1 日文资源逐项一致）+ 按 26H1 目标键校验的 vmware.vmsg；官方托盘自带简体中文资源",
+        "replaceTray": false,
+        "trayStrategy": "official-tray-zh_CN",
+        "officialTray": {
+          "size": 119728,
+          "sha256": "a27cdfea457bfe2369c14396363bbf616d86df4225d7699940530b2574248546"
+        },
         "files": [
           {
             "name": "vmui-zh_CN.dll",
-            "sha256": "33ccac6bfdd5c7d27296d3864f5a46ca5b470c1ed62dca03f12ed7b379420028",
             "size": 170928,
+            "sha256": "759d24ffd8a2cbe06e34f20fdd8a07e3e83162be8a35e006c5c41ce177f96c7a",
             "target": "zh_CN"
           },
           {
             "name": "vmappsdk-zh_CN.dll",
-            "sha256": "a3c53132cf2da79eab8e6f5cf2e5a7b5de0983a8eebf71f6aae26062dfa5eb21",
-            "size": 13086128,
+            "size": 13447680,
+            "sha256": "9a7aeb0997d6f4d288e624686bfc3f50f5e641144ec9ffd9f9c46fda8e86331f",
             "target": "zh_CN"
           },
           {
             "name": "vmware.vmsg",
-            "sha256": "ce94c41d03c546fa80bb736feecb3e8d12ae4ca1baefb87c425ac27d9c8eb4c5",
-            "size": 621496,
+            "size": 625429,
+            "sha256": "7c4e7df3902b56f3bed169c9bb9fdf23549a77136eab182e4c4ec7cb3d87dc0e",
+            "target": "vmsg-base"
+          }
+        ],
+        "vmsg": {
+          "targetJa": {
+            "size": 801960,
+            "sha256": "02d03dcf373db383a76fd1af0fca66080c8b47427871af576c63e54fa830bc52",
+            "keyCount": 7115
+          },
+          "targetEs": {
+            "size": 705970,
+            "sha256": "9688582581e97890daeb8f08adee1bab99dca7f3762403983b423f67d26ea937",
+            "keyCount": 7115
+          },
+          "generated": {
+            "size": 617946,
+            "sha256": "e6b926801b288cf6fa2d1f628342d13c03de0dc14732924b473c20b0f0851d66",
+            "keyCount": 7379
+          },
+          "supplement": null
+        }
+      },
+      "patches": {
+        "vmwarebase": {
+          "fileName": "vmwarebase.dll",
+          "size": 7837104,
+          "originalSha256": "6cd6d189d494afe616d3e8ae25509792e344a3b986c370bc1ac7b54b6b1a3d70",
+          "patchedSha256": "69be4a03cf9943b287633147b2f905aaef13a0bce832027d7a48ab1b1d1240d3",
+          "offset": 2371450,
+          "originalBytes": "0f84ad000000",
+          "patchBytes": "909090909090",
+          "contextPattern": "000100000fb7d8e8aa5be2ff33f684c00f84ad00000033c066895c24303905235a4d00488d3d",
+          "contextOffset": 2371434
+        },
+        "vmnetcfg": {
+          "fileName": "vmnetcfg.exe",
+          "size": 686000,
+          "originalSha256": "028ffd16975d76d3d20b7d040ce44ba9a241046eea705326c9e50c6bff3e6d23",
+          "patchedSha256": "f8f99710a1a1ff2d771a290586030361495bec3d0afd68bc741edc9b6625831a",
+          "titleOffsets": [
+            632046,
+            632158,
+            632270,
+            632382
+          ],
+          "dialogResourceSize": 112,
+          "titleFrom": "Virtual Network Editor",
+          "titleTo": "虚拟网络编辑器"
+        }
+      }
+    },
+    "26H1u1": {
+      "label": "26H1u1",
+      "ready": true,
+      "productVersion": "26.0.1",
+      "build": "25688693",
+      "architecture": "x64",
+      "defaultInstallDir": "ProgramFiles64",
+      "official": {
+        "fileName": "VMware-Workstation-Full-26H1u1-25688693.exe",
+        "url": "https://github.com/MinimaxFlora/VMwareWorkstation-zh_CN/releases/download/official/VMware-Workstation-Full-26H1u1-25688693.exe",
+        "size": 280609368,
+        "sha256": "3d775c3c2153600eef4642f95d519a514ba7e861400bda2598352bff792db473"
+      },
+      "localization": {
+        "repository": "Lunsit/VMware-Workstation-zh_CN",
+        "commit": "00d883d51709a606a795f54f4c35af04b1e77659",
+        "directory": "full-zh_CN/26H1u1",
+        "description": "与 26.0.1 build 25688693 精确对应的完整汉化资源（含中文托盘）",
+        "replaceTray": true,
+        "trayStrategy": "replace-tray",
+        "officialTray": {
+          "size": 125872,
+          "sha256": "684018ec5b50d803e966527c53226ce1479bafed88965a5d646886df2bb24089"
+        },
+        "files": [
+          {
+            "name": "vmui-zh_CN.dll",
+            "size": 170928,
+            "sha256": "759d24ffd8a2cbe06e34f20fdd8a07e3e83162be8a35e006c5c41ce177f96c7a",
             "target": "zh_CN"
           },
           {
+            "name": "vmappsdk-zh_CN.dll",
+            "size": 13447680,
+            "sha256": "9a7aeb0997d6f4d288e624686bfc3f50f5e641144ec9ffd9f9c46fda8e86331f",
+            "target": "zh_CN"
+          },
+          {
+            "name": "vmware.vmsg",
+            "size": 625429,
+            "sha256": "7c4e7df3902b56f3bed169c9bb9fdf23549a77136eab182e4c4ec7cb3d87dc0e",
+            "target": "vmsg-base"
+          },
+          {
             "name": "vmware-tray.exe",
-            "sha256": "2030e0eb80a06bfe35d933e7fc5a80868ae1ba14efe72fa9b080086ff6684457",
-            "size": 129456,
+            "size": 125872,
+            "sha256": "098cbbb8a53361aa4c60730b71893f07ae9f9c0ab7a006c9951c440bad8ad8db",
             "target": "root"
           }
         ],
-        "replaceTray": true,
-        "repository": "Lunsit/VMware-Workstation-zh_CN"
+        "vmsg": {
+          "targetJa": {
+            "size": 796921,
+            "sha256": "44b37f1ea964016769d9875cde01fb6b6becf9d72c815b44c74e3ed1d63e8a66",
+            "keyCount": 7073
+          },
+          "targetEs": {
+            "size": 701564,
+            "sha256": "acf2c68d3dc38c5476b8874f5728c014810c66fc964e858fbcce4c9de717ebab",
+            "keyCount": 7073
+          },
+          "generated": {
+            "size": 617946,
+            "sha256": "e6b926801b288cf6fa2d1f628342d13c03de0dc14732924b473c20b0f0851d66",
+            "keyCount": 7379
+          },
+          "supplement": null
+        }
       },
+      "patches": {
+        "vmwarebase": {
+          "fileName": "vmwarebase.dll",
+          "size": 7834544,
+          "originalSha256": "c071cb126f64d4fa4d5f89f73e5e46d6632109c4439496d978db0f9ac4a849a4",
+          "patchedSha256": "d23d3f5996ec67471b928d776330630b74112495203b62dec4022831066cd744",
+          "offset": 2371386,
+          "originalBytes": "0f84ad000000",
+          "patchBytes": "909090909090",
+          "contextPattern": "000100000fb7d8e8fa5be2ff33f684c00f84ad00000033c066895c24303905634a4d00488d3d",
+          "contextOffset": 2371370
+        },
+        "vmnetcfg": {
+          "fileName": "vmnetcfg.exe",
+          "size": 686000,
+          "originalSha256": "e7a9f27d18242853d916f9993ea0f7976110a62df421d616fe205446c45097bc",
+          "patchedSha256": "16862fab3d4204230fa3327713a2b92616d929896fbf9e1942120d0e4d751f1b",
+          "titleOffsets": [
+            632046,
+            632158,
+            632270,
+            632382
+          ],
+          "dialogResourceSize": 112,
+          "titleFrom": "Virtual Network Editor",
+          "titleTo": "虚拟网络编辑器"
+        }
+      }
+    },
+    "26H2": {
+      "label": "26H2",
+      "ready": true,
+      "productVersion": "26.5.0",
+      "build": "25993741",
+      "architecture": "x64",
+      "defaultInstallDir": "ProgramFiles64",
       "official": {
         "fileName": "VMware-Workstation-Full-26H2-25993741.exe",
-        "sha256": "4ea3df5b039b0532ad1697c9deca5bb654ab1bde667f521f5ba9b86d62cd66fe",
+        "url": "https://github.com/MinimaxFlora/VMwareWorkstation-zh_CN/releases/download/official/VMware-Workstation-Full-26H2-25993741.exe",
         "size": 279730976,
-        "url": "https://github.com/MinimaxFlora/VMwareWorkstation-zh_CN/releases/download/official/VMware-Workstation-Full-26H2-25993741.exe"
+        "sha256": "4ea3df5b039b0532ad1697c9deca5bb654ab1bde667f521f5ba9b86d62cd66fe"
       },
-      "productVersion": "26.5.0",
-      "ready": true
+      "localization": {
+        "repository": "Lunsit/VMware-Workstation-zh_CN",
+        "commit": "00d883d51709a606a795f54f4c35af04b1e77659",
+        "directory": "full-zh_CN/26H2",
+        "description": "与 26.5.0 build 25993741 精确对应的完整汉化资源（含中文托盘）",
+        "replaceTray": true,
+        "trayStrategy": "replace-tray",
+        "officialTray": {
+          "size": 129456,
+          "sha256": "49d6690c14ddd2b5ca14127e8b068b52ccc10fd19c59856628079d9532449ea8"
+        },
+        "files": [
+          {
+            "name": "vmui-zh_CN.dll",
+            "size": 170928,
+            "sha256": "33ccac6bfdd5c7d27296d3864f5a46ca5b470c1ed62dca03f12ed7b379420028",
+            "target": "zh_CN"
+          },
+          {
+            "name": "vmappsdk-zh_CN.dll",
+            "size": 13086128,
+            "sha256": "a3c53132cf2da79eab8e6f5cf2e5a7b5de0983a8eebf71f6aae26062dfa5eb21",
+            "target": "zh_CN"
+          },
+          {
+            "name": "vmware.vmsg",
+            "size": 621496,
+            "sha256": "ce94c41d03c546fa80bb736feecb3e8d12ae4ca1baefb87c425ac27d9c8eb4c5",
+            "target": "vmsg-base"
+          },
+          {
+            "name": "vmware-tray.exe",
+            "size": 129456,
+            "sha256": "2030e0eb80a06bfe35d933e7fc5a80868ae1ba14efe72fa9b080086ff6684457",
+            "target": "root"
+          }
+        ],
+        "vmsg": {
+          "targetJa": {
+            "size": 794272,
+            "sha256": "419bf1479c528d9c7541925c54757a69be0974d2ecf69cf0301e1b2d81800a2b",
+            "keyCount": 7055
+          },
+          "targetEs": {
+            "size": 698931,
+            "sha256": "c1fe9af4e65c21a5f45bb30d55af36d68bfea4132bbb6527681e70850d482241",
+            "keyCount": 7055
+          },
+          "generated": {
+            "size": 621477,
+            "sha256": "0656004d3d86b277112c8da785d476dfec80639f2bec67647ab0b0d8f25d3577",
+            "keyCount": 7413
+          },
+          "supplement": null
+        }
+      },
+      "patches": {
+        "vmwarebase": {
+          "fileName": "vmwarebase.dll",
+          "size": 7946672,
+          "originalSha256": "a509567ce8f15324079b13fc30cf55b8897e5ad450f49a32c5a1f1ecc5ea84a5",
+          "patchedSha256": "115b1c1c3fc554b9dcaceea3be44887b84df873e89bde381c84c4b5245e3ac6c",
+          "offset": 1324618,
+          "originalBytes": "0f84ad000000",
+          "patchBytes": "909090909090",
+          "contextPattern": "000100000fb7d8e88a5cf2ff33f684c00f84ad00000033c066895c24303905d3b15e00488d3d",
+          "contextOffset": 1324602
+        },
+        "vmnetcfg": {
+          "fileName": "vmnetcfg.exe",
+          "size": 685488,
+          "originalSha256": "a29663d0d41661e26ce5c2303e58c9f3307463435b9ad474763cca2a3417c9d1",
+          "patchedSha256": "0885cfebb34f1a14bb168b6292ad22e6aaf02e67e48ee3c34b5cb1b6cd006a56",
+          "titleOffsets": [
+            631534,
+            631646,
+            631758,
+            631870
+          ],
+          "dialogResourceSize": 112,
+          "titleFrom": "Virtual Network Editor",
+          "titleTo": "虚拟网络编辑器"
+        }
+      }
     }
   }
 }

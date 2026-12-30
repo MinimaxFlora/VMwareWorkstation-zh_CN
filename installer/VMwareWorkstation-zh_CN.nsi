@@ -35,13 +35,20 @@ SetCompressorDictSize 32
 !ifndef REPLACE_TRAY
   !define REPLACE_TRAY 1
 !endif
+!ifndef DEFAULT_INSTALL_DIR
+  !define DEFAULT_INSTALL_DIR "ProgramFiles64"
+!endif
 !define PRODUCT_NAME "VMware Workstation Pro ${VERSION_LABEL} 简体中文版"
 !define FULL_VERSION "${PRODUCT_VERSION}.${BUILD_NUMBER}"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\VMwareWorkstation-zh_CN"
 
 Name "${PRODUCT_NAME}"
 OutFile "${OUTPUT_FILE}"
+!if "${DEFAULT_INSTALL_DIR}" == "ProgramFilesX86"
+InstallDir "$PROGRAMFILES32\VMware\VMware Workstation"
+!else
 InstallDir "$PROGRAMFILES64\VMware\VMware Workstation"
+!endif
 InstallDirRegKey HKLM "${UNINSTALL_KEY}" "InstallLocation"
 BrandingText "MinimaxFlora 非官方汉化版"
 ShowInstDetails show
@@ -57,8 +64,15 @@ VIAddVersionKey /LANG=2052 "LegalCopyright" "VMware Workstation 版权归 VMware
 
 Var RebootRequired
 Var BackupDir
+Var BackupName
 Var HadZhCN
 Var HadTray
+Var DefaultDir
+Var RequestedDir
+Var RegistryDir
+Var LocateAttempt
+Var ReuseBackup
+Var ExistingDir
 
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "VMware Workstation Pro ${VERSION_LABEL} 简体中文版"
@@ -79,13 +93,12 @@ Var HadTray
 !insertmacro MUI_LANGUAGE "SimpChinese"
 
 !macro CHECK_VMWARE_RUNNING
-  nsExec::ExecToStack 'cmd.exe /c tasklist /FI "IMAGENAME eq vmware.exe" /NH | find /I "vmware.exe"'
-  Pop $R9
-  Pop $R8
-  ${If} $R9 == 0
+  StrCpy $R9 0
+  ; Get-Process by image name avoids tasklist/find pipe and locale
+  ; parsing; ExecWait returns its exit code directly.
+  ExecWait 'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "if (Get-Process -Name vmware,vmware-vmx -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }"' $R8
+  ${If} $R8 == 0
     StrCpy $R9 1
-  ${Else}
-    StrCpy $R9 0
   ${EndIf}
 !macroend
 
@@ -95,8 +108,28 @@ Var HadTray
   Sleep 800
 !macroend
 
+; vmwarebase.dll stays loaded by services/tray, so stop them before patching.
+!macro STOP_VMWARE_SERVICES
+  nsExec::ExecToLog 'sc.exe stop VMAuthdService'
+  Pop $R8
+  nsExec::ExecToLog 'taskkill.exe /IM vmware-authd.exe /F'
+  Pop $R8
+  !insertmacro KILL_TRAY
+  Sleep 1200
+!macroend
+
+!macro START_VMWARE_SERVICES
+  nsExec::ExecToLog 'sc.exe start VMAuthdService'
+  Pop $R8
+!macroend
+
 Function .onInit
   SetRegView 64
+!if "${DEFAULT_INSTALL_DIR}" == "ProgramFilesX86"
+  StrCpy $DefaultDir "$PROGRAMFILES32\VMware\VMware Workstation"
+!else
+  StrCpy $DefaultDir "$PROGRAMFILES64\VMware\VMware Workstation"
+!endif
   StrCpy $RebootRequired 0
   ${IfNot} ${RunningX64}
     MessageBox MB_OK|MB_ICONSTOP "VMware Workstation Pro ${VERSION_LABEL} 仅支持 64 位 Windows，安装已取消。" /SD IDOK
@@ -114,18 +147,45 @@ Function .onInit
     ${EndIf}
     ${If} ${FileExists} "$R0\vmware.exe"
       StrCpy $INSTDIR $R0
+      StrCpy $ExistingDir $R0
     ${EndIf}
   ${EndIf}
-  ${IfNot} ${FileExists} "$INSTDIR\vmware.exe"
-    ${If} $R0 == ""
-      StrCpy $INSTDIR "$PROGRAMFILES64\VMware\VMware Workstation"
-    ${EndIf}
-  ${EndIf}
+  ; Never reset $INSTDIR here: silent /D is parsed before .onInit and a
+  ; custom directory has no vmware.exe yet on a fresh install.
 FunctionEnd
 
 Function un.onInit
   SetRegView 64
 FunctionEnd
+
+
+; Registry and default locations are fallbacks when the bootstrapper
+; installed elsewhere than the directory the user picked.
+Function TryCandidate
+  ${If} $R9 == 1
+    Return
+  ${EndIf}
+  ${If} $R2 == ""
+    Return
+  ${EndIf}
+  StrCpy $R1 $R2 1 -1
+  ${If} $R1 == "\"
+    StrCpy $R2 $R2 -1
+  ${EndIf}
+  ${If} ${FileExists} "$R2\vmware.exe"
+    StrCpy $INSTDIR $R2
+    StrCpy $R9 1
+  ${EndIf}
+FunctionEnd
+
+!macro RESOLVE_BACKUP_DIR
+  ReadINIStr $BackupName "$INSTDIR\backup-zh_CN\manifest.ini" "zh_CN" "BackupName"
+  ${If} $BackupName != ""
+    StrCpy $BackupDir "$INSTDIR\backup-zh_CN\$BackupName"
+  ${Else}
+    ReadINIStr $BackupDir "$INSTDIR\backup-zh_CN\manifest.ini" "zh_CN" "BackupDir"
+  ${EndIf}
+!macroend
 
 Section "安装 VMware Workstation Pro ${VERSION_LABEL} 简体中文版" SecInstall
   SetRegView 64
@@ -147,6 +207,8 @@ Section "安装 VMware Workstation Pro ${VERSION_LABEL} 简体中文版" SecInst
   DetailPrint "正在释放官方安装包..."
   File "${PAYLOAD_DIR}\${OFFICIAL_EXE}"
   File "${__FILEDIR__}\Set-Locale.ps1"
+  File "${__FILEDIR__}\Apply-Patches.ps1"
+  File "${PAYLOAD_DIR}\patch-config.json"
 !if ${REPLACE_TRAY} == 1
   File /oname=vmware-tray-zh_CN.exe "${PAYLOAD_DIR}\vmware-tray.exe"
 !endif
@@ -156,10 +218,17 @@ Section "安装 VMware Workstation Pro ${VERSION_LABEL} 简体中文版" SecInst
   File "${PAYLOAD_DIR}\zh_CN\vmware.vmsg"
   SetOutPath "$PLUGINSDIR"
 
-  DetailPrint "正在静默安装 VMware Workstation Pro ${VERSION_LABEL} 官方版（需要几分钟，请勿关闭）..."
-  ${If} $INSTDIR == "$PROGRAMFILES64\VMware\VMware Workstation"
+  StrCpy $RequestedDir $INSTDIR
+  ${If} $ExistingDir != ""
+  ${AndIf} $RequestedDir != $ExistingDir
+    DetailPrint "注意：已检测到现有 VMware 安装在 $ExistingDir。官方安装程序覆盖/升级时通常保留原目录，不会移动到 $RequestedDir；汉化将套用到实际安装目录。如需更换目录，请先卸载现有 VMware 再安装。"
+    MessageBox MB_OK|MB_ICONEXCLAMATION "已检测到现有 VMware 安装在 $ExistingDir。$\r$\n官方安装程序覆盖/升级时通常保留原目录，不会移动到所选目录 $RequestedDir，汉化将套用到实际安装目录。$\r$\n如需更换安装目录，请先卸载现有 VMware，再重新运行本安装程序。" /SD IDOK
+  ${EndIf}
+  DetailPrint "正在静默安装 VMware Workstation Pro ${VERSION_LABEL} 官方版到 $RequestedDir（需要几分钟，请勿关闭）..."
+  ${If} $INSTDIR == $DefaultDir
     StrCpy $R0 "$\"$PLUGINSDIR\${OFFICIAL_EXE}$\" /s /v$\"/qn EULAS_AGREED=1 ADDLOCAL=ALL REBOOT=ReallySuppress$\""
   ${Else}
+    ; VMware's bootstrapper wants unescaped inner quotes; the escaped form is ignored.
     StrCpy $R0 "$\"$PLUGINSDIR\${OFFICIAL_EXE}$\" /s /v$\"/qn EULAS_AGREED=1 ADDLOCAL=ALL REBOOT=ReallySuppress INSTALLDIR=$\"$INSTDIR$\"$\""
   ${EndIf}
   ExecWait $R0 $0
@@ -173,30 +242,65 @@ Section "安装 VMware Workstation Pro ${VERSION_LABEL} 简体中文版" SecInst
     Abort
   ${EndIf}
 
-  ReadRegStr $R2 HKLM "SOFTWARE\VMware, Inc.\VMware Workstation" "InstallPath"
-  ${If} $R2 == ""
+  ; 3010 can return before every file lands, so poll the known locations.
+  StrCpy $R9 0
+  StrCpy $LocateAttempt 0
+  ${Do}
+    StrCpy $R2 $RequestedDir
+    Call TryCandidate
+    ReadRegStr $RegistryDir HKLM "SOFTWARE\VMware, Inc.\VMware Workstation" "InstallPath"
+    StrCpy $R2 $RegistryDir
+    Call TryCandidate
+    ReadRegStr $R2 HKLM "SOFTWARE\VMware, Inc.\VMware Workstation" "InstallDir"
+    Call TryCandidate
     ReadRegStr $R2 HKLM "SOFTWARE\WOW6432Node\VMware, Inc.\VMware Workstation" "InstallPath"
-  ${EndIf}
-  ${If} $R2 != ""
-    StrCpy $R1 $R2 1 -1
-    ${If} $R1 == "\"
-      StrCpy $R2 $R2 -1
+    Call TryCandidate
+    ReadRegStr $R2 HKLM "SOFTWARE\WOW6432Node\VMware, Inc.\VMware Workstation" "InstallDir"
+    Call TryCandidate
+    StrCpy $R2 $DefaultDir
+    Call TryCandidate
+    StrCpy $R2 "$PROGRAMFILES64\VMware\VMware Workstation"
+    Call TryCandidate
+    StrCpy $R2 "$PROGRAMFILES32\VMware\VMware Workstation"
+    Call TryCandidate
+    ${If} $R9 == 1
+      ${Break}
     ${EndIf}
-    ${If} ${FileExists} "$R2\vmware.exe"
-      StrCpy $INSTDIR $R2
+    IntOp $LocateAttempt $LocateAttempt + 1
+    ${If} $LocateAttempt >= 12
+      ${Break}
     ${EndIf}
-  ${EndIf}
-  ${IfNot} ${FileExists} "$INSTDIR\vmware.exe"
-    MessageBox MB_OK|MB_ICONSTOP "官方安装已结束，但在 $INSTDIR 找不到 vmware.exe，汉化未套用。请确认 VMware 是否安装成功。" /SD IDOK
+    DetailPrint "等待 VMware 文件落地（第 $LocateAttempt 次检查）..."
+    Sleep 5000
+  ${Loop}
+  ${If} $R9 != 1
+    MessageBox MB_OK|MB_ICONSTOP "官方安装已结束（退出码 $0），但找不到 vmware.exe，汉化未套用。$\r$\n已检查：所选目录 $RequestedDir；注册表 InstallPath $RegistryDir；默认目录 $DefaultDir。$\r$\n请确认 VMware 是否安装成功，重启电脑后可重新运行本安装程序。" /SD IDOK
     SetErrorLevel 2
     Abort
   ${EndIf}
   DetailPrint "VMware 安装目录：$INSTDIR"
+  ${If} $INSTDIR != $RequestedDir
+    DetailPrint "注意：官方安装程序实际安装到了 $INSTDIR，与所选目录 $RequestedDir 不同，汉化将套用到实际目录。"
+    MessageBox MB_OK|MB_ICONEXCLAMATION "官方安装程序实际安装到了 $INSTDIR，与所选目录 $RequestedDir 不同。汉化将套用到实际安装目录。" /SD IDOK
+  ${EndIf}
 
   !insertmacro KILL_TRAY
 
+  ; Reinstalling must keep the first backup, which holds the true originals.
+  StrCpy $ReuseBackup 0
+  !insertmacro RESOLVE_BACKUP_DIR
+  ReadINIStr $R6 "$INSTDIR\backup-zh_CN\manifest.ini" "zh_CN" "Version"
+  ${If} $BackupDir != ""
+  ${AndIf} $R6 == "${FULL_VERSION}"
+  ${AndIf} ${FileExists} "$BackupDir\vmwarebase.dll.orig"
+    StrCpy $ReuseBackup 1
+    ReadINIStr $HadZhCN "$INSTDIR\backup-zh_CN\manifest.ini" "zh_CN" "HadZhCN"
+    ReadINIStr $HadTray "$INSTDIR\backup-zh_CN\manifest.ini" "zh_CN" "HadTray"
+    DetailPrint "检测到已有汉化备份，保留原始备份：$BackupDir"
+  ${Else}
   ${GetTime} "" "L" $R3 $R4 $R5 $R6 $R7 $R8 $R9
-  StrCpy $BackupDir "$INSTDIR\backup-zh_CN\$R5$R4$R3-$R7$R8$R9"
+  StrCpy $BackupName "$R5$R4$R3-$R7$R8$R9"
+  StrCpy $BackupDir "$INSTDIR\backup-zh_CN\$BackupName"
   CreateDirectory "$BackupDir"
   StrCpy $HadZhCN 0
   StrCpy $HadTray 0
@@ -219,11 +323,11 @@ Section "安装 VMware Workstation Pro ${VERSION_LABEL} 简体中文版" SecInst
     ${EndIf}
   ${EndIf}
 !endif
-  WriteINIStr "$INSTDIR\backup-zh_CN\manifest.ini" "zh_CN" "BackupDir" "$BackupDir"
+  WriteINIStr "$INSTDIR\backup-zh_CN\manifest.ini" "zh_CN" "BackupName" "$BackupName"
   WriteINIStr "$INSTDIR\backup-zh_CN\manifest.ini" "zh_CN" "HadZhCN" "$HadZhCN"
   WriteINIStr "$INSTDIR\backup-zh_CN\manifest.ini" "zh_CN" "HadTray" "$HadTray"
-  WriteINIStr "$INSTDIR\backup-zh_CN\manifest.ini" "zh_CN" "InstallDir" "$INSTDIR"
   WriteINIStr "$INSTDIR\backup-zh_CN\manifest.ini" "zh_CN" "Version" "${FULL_VERSION}"
+  ${EndIf}
 
   DetailPrint "正在部署简体中文语言文件..."
   CreateDirectory "$INSTDIR\messages\zh_CN"
@@ -250,12 +354,22 @@ Section "安装 VMware Workstation Pro ${VERSION_LABEL} 简体中文版" SecInst
   ${EndIf}
 !endif
 
+  DetailPrint "正在汉化虚拟网络编辑器（按此 build 校验后打补丁）..."
+  !insertmacro STOP_VMWARE_SERVICES
+  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\Apply-Patches.ps1" -Mode Apply -InstallDir "$INSTDIR" -BackupDir "$BackupDir" -ConfigPath "$PLUGINSDIR\patch-config.json"'
+  Pop $0
+  !insertmacro START_VMWARE_SERVICES
+  ${If} $0 != 0
+    DetailPrint "警告：虚拟网络编辑器补丁未完全应用（退出码 $0），主界面汉化不受影响。"
+    MessageBox MB_OK|MB_ICONEXCLAMATION "虚拟网络编辑器汉化补丁未完全应用（目标文件与此版本预期不一致，已跳过以免损坏程序）。主界面和托盘汉化不受影响。" /SD IDOK
+  ${EndIf}
+
   DetailPrint "正在设置默认界面语言为简体中文..."
   nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\Set-Locale.ps1" -Mode Set'
   Pop $0
   ${If} $0 != 0
     DetailPrint "警告：写入 pref.locale 失败（退出码 $0）。"
-    MessageBox MB_OK|MB_ICONEXCLAMATION "写入默认语言设置失败。安装完成后请手动在 %APPDATA%\VMware\preferences.ini 中加入一行：$\r$\npref.locale = $\" /SD IDOKzh_CN$\""
+    MessageBox MB_OK|MB_ICONEXCLAMATION "写入默认语言设置失败。安装完成后请手动在 %APPDATA%\VMware\preferences.ini 中加入一行：$\r$\npref.locale = $\"zh_CN$\"" /SD IDOK
   ${EndIf}
 
   WriteUninstaller "$INSTDIR\Uninstall-zh_CN.exe"
@@ -275,6 +389,33 @@ Section "安装 VMware Workstation Pro ${VERSION_LABEL} 简体中文版" SecInst
   ${EndIf}
 SectionEnd
 
+; Search one uninstall hive. Entries without uninstall strings (the
+; x86 build leaves such a stub in the 64-bit hive) must not stop the
+; search: the real MSI entry lives in the WOW6432Node hive.
+!macro FIND_OFFICIAL_UNINSTALL SUBKEY
+  StrCpy $1 0
+  ${Do}
+    EnumRegKey $2 HKLM "${SUBKEY}" $1
+    ${If} $2 == ""
+      ${Break}
+    ${EndIf}
+    IntOp $1 $1 + 1
+    ${If} $2 == "VMwareWorkstation-zh_CN"
+      ${Continue}
+    ${EndIf}
+    ReadRegStr $3 HKLM "${SUBKEY}\$2" "DisplayName"
+    StrCpy $4 $3 18
+    ${If} $4 == "VMware Workstation"
+      ReadRegStr $R5 HKLM "${SUBKEY}\$2" "QuietUninstallString"
+      ReadRegStr $R6 HKLM "${SUBKEY}\$2" "UninstallString"
+      ${If} $R5 != ""
+      ${OrIf} $R6 != ""
+        ${Break}
+      ${EndIf}
+    ${EndIf}
+  ${Loop}
+!macroend
+
 Section "Uninstall"
   SetRegView 64
   !insertmacro CHECK_VMWARE_RUNNING
@@ -287,12 +428,22 @@ Section "Uninstall"
   InitPluginsDir
   SetOutPath "$PLUGINSDIR"
   File "${__FILEDIR__}\Set-Locale.ps1"
+  File "${__FILEDIR__}\Apply-Patches.ps1"
+  File "${PAYLOAD_DIR}\patch-config.json"
 
-  ReadINIStr $BackupDir "$INSTDIR\backup-zh_CN\manifest.ini" "zh_CN" "BackupDir"
+  !insertmacro RESOLVE_BACKUP_DIR
   ReadINIStr $HadZhCN "$INSTDIR\backup-zh_CN\manifest.ini" "zh_CN" "HadZhCN"
   ReadINIStr $HadTray "$INSTDIR\backup-zh_CN\manifest.ini" "zh_CN" "HadTray"
 
   !insertmacro KILL_TRAY
+
+  DetailPrint "正在恢复虚拟网络编辑器原文件..."
+  !insertmacro STOP_VMWARE_SERVICES
+  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\Apply-Patches.ps1" -Mode Restore -InstallDir "$INSTDIR" -BackupDir "$BackupDir" -ConfigPath "$PLUGINSDIR\patch-config.json"'
+  Pop $0
+  ${If} $0 != 0
+    DetailPrint "警告：恢复虚拟网络编辑器原文件未完全成功（退出码 $0）。"
+  ${EndIf}
 
   DetailPrint "正在恢复原托盘程序和语言文件..."
 !if ${REPLACE_TRAY} == 1
@@ -327,27 +478,20 @@ Section "Uninstall"
 
   StrCpy $R5 ""
   StrCpy $R6 ""
-  StrCpy $1 0
-  ${Do}
-    EnumRegKey $2 HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall" $1
-    ${If} $2 == ""
-      ${Break}
-    ${EndIf}
-    IntOp $1 $1 + 1
-    ${If} $2 == "VMwareWorkstation-zh_CN"
-      ${Continue}
-    ${EndIf}
-    ReadRegStr $3 HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\$2" "DisplayName"
-    StrCpy $4 $3 18
-    ${If} $4 == "VMware Workstation"
-      ReadRegStr $R5 HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\$2" "QuietUninstallString"
-      ReadRegStr $R6 HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\$2" "UninstallString"
-      ${Break}
-    ${EndIf}
-  ${Loop}
+  ; 32-bit VMware registers its uninstall entry in the WOW6432Node view.
+  SetRegView 64
+  !insertmacro FIND_OFFICIAL_UNINSTALL "Software\Microsoft\Windows\CurrentVersion\Uninstall"
+  ${If} $R5 == ""
+  ${AndIf} $R6 == ""
+    !insertmacro FIND_OFFICIAL_UNINSTALL "Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
+  ${EndIf}
 
   StrCpy $R7 ""
-  ${If} $R5 != ""
+  ${WordFind2X} $R6 "{" "}" "+1" $R8
+  ${IfNot} ${Errors}
+  ${AndIf} $R8 != ""
+    StrCpy $R7 "msiexec.exe /X{$R8} /qn REBOOT=ReallySuppress"
+  ${ElseIf} $R5 != ""
     StrCpy $R7 $R5
   ${ElseIf} $R6 != ""
     ${WordFind} $R6 "MsiExec" "E+1" $R8
@@ -357,6 +501,10 @@ Section "Uninstall"
       StrCpy $R7 "$R7 /qn REBOOT=ReallySuppress"
     ${EndIf}
   ${EndIf}
+  FileOpen $9 "$TEMP\vmware-zh-uninstall.log" w
+  FileWrite $9 "InstallDir=$INSTDIR$\r$\nQuietUninstallString=$R5$\r$\nUninstallString=$R6$\r$\nCommand=$R7$\r$\n"
+  FileClose $9
+  !insertmacro START_VMWARE_SERVICES
 
   ${If} $R7 == ""
     DetailPrint "未找到可静默执行的官方卸载命令，汉化已恢复。"
@@ -365,6 +513,9 @@ Section "Uninstall"
     DetailPrint "正在静默卸载 VMware Workstation 官方版..."
     ExecWait $R7 $0
     DetailPrint "官方卸载退出码：$0"
+    FileOpen $9 "$TEMP\vmware-zh-uninstall.log" a
+    FileWrite $9 "ExitCode=$0$\r$\n"
+    FileClose $9
     ${If} $0 == 3010
     ${OrIf} $0 == 1641
       MessageBox MB_OK|MB_ICONINFORMATION "VMware Workstation 已卸载，需要重启电脑才能完全清理驱动和服务。" /SD IDOK

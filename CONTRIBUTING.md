@@ -12,7 +12,7 @@ opening a pull request, and the conventions this repository follows.
 | `build.ps1` | Downloads and verifies inputs, compiles the installer with NSIS |
 | `installer/` | NSIS script, locale script, installer notice |
 | `scripts/smoke-test.ps1` | CI silent-install smoke test |
-| `README*.md` | User documentation in five languages |
+| `README.md` | Chinese user documentation |
 
 ## Development setup
 
@@ -53,7 +53,7 @@ the pinned zh_CN resources, verifies every size and SHA256, and produces
   this.
 - **No secrets.** Passwords, tokens and certificates must never be committed,
   including in tests, docs and commit messages.
-- **Keep all five READMEs in sync**, fully translated, no English fallback.
+- **Keep README.md current** with every user-visible change.
 
 ## Release process
 

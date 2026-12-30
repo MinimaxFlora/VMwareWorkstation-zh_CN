@@ -2,44 +2,44 @@ name: Build zh_CN installer
 
 on:
   workflow_dispatch:
-    inputs:
-      version:
-        description: Version to build (must be ready in versions.json)
-        required: true
-        default: 26H2
-        type: choice
-        options:
-          - 26H2
-          - 26H1
-          - 25H2
-      publish_release:
-        description: Publish the built installer to a GitHub release
-        required: true
-        default: true
-        type: boolean
 
 permissions:
   contents: write
 
 jobs:
   build:
-    name: Build and smoke test
+    name: Build and smoke test (${{ matrix.version }})
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [26H1, 26H1u1, 26H2]
+    concurrency:
+      group: build-${{ matrix.version }}
+      cancel-in-progress: false
     env:
-      VERSION: ${{ inputs.version }}
+      VERSION: ${{ matrix.version }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7.0.1
 
-      - name: Install NSIS
+      - name: Install NSIS and 7-Zip
         shell: pwsh
         run: |
-          choco install nsis --yes --no-progress --limit-output
-          if ($LASTEXITCODE -ne 0) { throw "choco install nsis failed: $LASTEXITCODE" }
+          choco install nsis 7zip --yes --no-progress --limit-output
+          if ($LASTEXITCODE -ne 0) { throw "choco install failed: $LASTEXITCODE" }
           $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (-not (Test-Path -LiteralPath $makensis)) { throw "makensis.exe not found: $makensis" }
           & $makensis /VERSION
+          if (-not (Test-Path -LiteralPath "$env:ProgramFiles\7-Zip\7z.exe")) { throw '7z.exe not found.' }
+
+      - name: Run local unit tests
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -v
+          if ($LASTEXITCODE -ne 0) { throw "Python unit tests failed: $LASTEXITCODE" }
+          ./scripts/test-restore.ps1
 
       - name: Download inputs, verify hashes and build installer
         shell: pwsh
@@ -47,19 +47,58 @@ jobs:
 
       - name: Smoke test silent installation
         shell: pwsh
-        run: ./scripts/smoke-test.ps1 -Version $env:VERSION
+        run: |
+          # Real-machine regression: custom dirs with spaces must install and
+          # localize in the chosen directory, not the default one.
+          $config = Get-Content versions.json -Raw | ConvertFrom-Json
+          $entry = $config.versions.$env:VERSION
+          $officialPath = Join-Path $PWD "build\payload\$env:VERSION\$($entry.official.fileName)"
+          $spaceDir = if (Test-Path 'D:\') { 'D:\VMware Workstation Test' } else { 'C:\VMware Workstation Test' }
+          # Every version runs the full matrix; no reduced per-version set.
+          $cases = @(
+            @{ Name = 'default'; Dir = $null; Mode = 'Install'; Uninstall = $true },
+            @{ Name = 'custom-space-nonc'; Dir = $spaceDir; Mode = 'Install'; Uninstall = $true },
+            @{ Name = 'custom-nospace'; Dir = 'C:\VMwareWorkstationTest'; Mode = 'Install'; Uninstall = $true },
+            @{ Name = 'custom-chinese'; Dir = 'C:\虚拟机 测试\VMware Workstation'; Mode = 'Install'; Uninstall = $true },
+            @{ Name = 'custom-parentheses'; Dir = 'C:\Program Files (x86)\VMware Test'; Mode = 'Install'; Uninstall = $true },
+            @{ Name = 'custom-deep'; Dir = 'C:\a\b\c\d\VMware Workstation Test'; Mode = 'Install'; Uninstall = $true },
+            @{ Name = 'custom-trailing-slash'; Dir = 'C:\VMware Trailing Test\'; Mode = 'Install'; Uninstall = $true },
+            @{ Name = 'repeat-install-first'; Dir = $spaceDir; Mode = 'Install'; Uninstall = $false },
+            @{ Name = 'repeat-install-second'; Dir = $spaceDir; Mode = 'Install'; Uninstall = $true },
+            @{ Name = 'official-overwrite'; Dir = $spaceDir; Mode = 'OfficialFirst'; Official = $officialPath; Uninstall = $true }
+          )
+          $prevLabel = @{
+            '26H1u1' = '26H1'; '26H2' = '26H1u1'
+          }[$env:VERSION]
+          if ($prevLabel) {
+            $prev = $config.versions.$prevLabel
+            $prevPath = Join-Path $env:TEMP $prev.official.fileName
+            & curl.exe -L --fail --retry 3 --output $prevPath $prev.official.url
+            if ($LASTEXITCODE -ne 0) { throw 'Downloading previous official installer failed.' }
+            $cases += @{ Name = "upgrade-from-$prevLabel"; Dir = $spaceDir; Mode = 'OfficialFirst'; Official = $prevPath; Uninstall = $true }
+          }
+          $cases += @(
+            @{ Name = 'running-check'; Dir = 'C:\VMware Running Test'; Mode = 'RunningCheck'; Uninstall = $false },
+            @{ Name = 'official-uninstall-residual'; Dir = $spaceDir; Mode = 'OfficialUninstall'; Uninstall = $false }
+          )
+          foreach ($case in $cases) {
+            $smokeArgs = @{ Version = $env:VERSION; CaseName = $case.Name; Mode = $case.Mode }
+            if ($case.Dir) { $smokeArgs.InstallDir = $case.Dir }
+            if ($case.Official) { $smokeArgs.OfficialInstallerPath = $case.Official }
+            if ($case.Uninstall) { $smokeArgs.UninstallAfter = $true }
+            ./scripts/smoke-test.ps1 @smokeArgs
+          }
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: VMwareWorkstation-${{ inputs.version }}-zh_CN
+          name: VMwareWorkstation-${{ matrix.version }}-zh_CN
           path: |
             dist/*.exe
             dist/SHA256SUMS.txt
           if-no-files-found: error
 
       - name: Publish release
-        if: inputs.publish_release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -82,7 +121,11 @@ jobs:
 
           卸载：Windows「设置 → 应用」中卸载「VMware Workstation Pro $($entry.label) 简体中文版」，会先恢复英文原文件，再静默卸载 VMware。
 
-          汉化资源提取或改编自 VMware Workstation 安装程序，版权归 VMware / Broadcom 所有。本项目与 Broadcom / VMware 官方无关。汉化方式致谢 Lunsit/VMware-Workstation-zh_CN。
+          汉化范围：中文安装向导、主界面菜单/对话框、vmware.vmsg 词条（目标版 $($entry.localization.vmsg.targetJa.keyCount) 个键 100% 覆盖）、系统托盘、虚拟网络编辑器（vmwarebase.dll 语言判定补丁 + vmnetcfg.exe 中文标题）、中文卸载入口。
+
+          本版汉化来源：$($entry.localization.description)。补丁按 build 锁定：安装时先校验 vmwarebase.dll / vmnetcfg.exe 原始哈希，一致才备份并打补丁，不一致自动跳过；卸载时先恢复原文件。补丁会使这两个文件的 Broadcom 官方签名失效，个别杀毒软件可能误报，介意者请勿安装。
+
+          汉化资源提取或改编自 VMware Workstation 安装程序，版权归 VMware / Broadcom 所有。本项目与 Broadcom / VMware 官方无关。汉化方式致谢 Lunsit/VMware-Workstation-zh_CN，虚拟网络编辑器补丁方法参考 FUHUACHEN0803/VMware-Workstation-zh_CN 并已按本 build 独立定位验证。
           "@
           Set-Content -LiteralPath release-notes.md -Value $notes -Encoding utf8
           gh release view $tag *> $null
@@ -100,3 +143,29 @@ jobs:
           }
           if ($LASTEXITCODE -ne 0) { throw "Publishing release failed: $LASTEXITCODE" }
           gh release view $tag --json url --jq .url
+
+  summary:
+    name: Summary
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Print release results
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          versions="26H1 26H1u1 26H2"
+          {
+            echo "## Build results"
+            echo ""
+            echo "| Version | Release | Asset | Size | SHA256 |"
+            echo "| --- | --- | --- | --- | --- |"
+            for v in $versions; do
+              gh release view "$v" --repo "$GITHUB_REPOSITORY" --json url,assets \
+                --jq '"| '"$v"' | [release](\(.url)) | \(.assets[] | select(.name | endswith(".exe")) | .name) | \(.assets[] | select(.name | endswith(".exe")) | .size) | \(.assets[] | select(.name | endswith(".exe")) | .digest) |"' \
+                || echo "| $v | not published | - | - | - |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"

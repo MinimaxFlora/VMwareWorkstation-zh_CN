@@ -1,7 +1,5 @@
 # VMware Workstation 简体中文版
 
-**简体中文** | [English](README.en.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
-
 [![Build](https://github.com/MinimaxFlora/VMwareWorkstation-zh_CN/actions/workflows/build.yml/badge.svg)](https://github.com/MinimaxFlora/VMwareWorkstation-zh_CN/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Platform: Windows](https://img.shields.io/badge/Platform-Windows%20x64-blue.svg)](#系统要求)
@@ -38,9 +36,9 @@ VMware Workstation 自 25H2 起不再提供简体中文界面，官方仅提供�
 
 | 版本 | 产品版本 | Build | 状态 | 下载 |
 | --- | --- | --- | --- | --- |
+| 26H1 | 26.0.0 | 25388281 | ✅ 可用 | [中文安装包](https://github.com/MinimaxFlora/VMwareWorkstation-zh_CN/releases/download/26H1/VMware-Workstation-Full-26H1-25388281.exe) · [SHA256SUMS.txt](https://github.com/MinimaxFlora/VMwareWorkstation-zh_CN/releases/download/26H1/SHA256SUMS.txt) |
+| 26H1u1 | 26.0.1 | 25688693 | ✅ 可用 | [中文安装包](https://github.com/MinimaxFlora/VMwareWorkstation-zh_CN/releases/download/26H1u1/VMware-Workstation-Full-26H1u1-25688693.exe) · [SHA256SUMS.txt](https://github.com/MinimaxFlora/VMwareWorkstation-zh_CN/releases/download/26H1u1/SHA256SUMS.txt) |
 | 26H2 | 26.5.0 | 25993741 | ✅ 可用 | [中文安装包](https://github.com/MinimaxFlora/VMwareWorkstation-zh_CN/releases/download/26H2/VMware-Workstation-Full-26H2-25993741.exe) · [SHA256SUMS.txt](https://github.com/MinimaxFlora/VMwareWorkstation-zh_CN/releases/download/26H2/SHA256SUMS.txt) |
-| 25H2 | — | — | 🚧 准备中 | — |
-| 26H1 | — | — | 🚧 准备中 | — |
 | 27H1 / 27H2 | — | — | 📋 规划中 | — |
 
 说明：
@@ -51,8 +49,8 @@ VMware Workstation 自 25H2 起不再提供简体中文界面，官方仅提供�
 
 ## 功能特点
 
-- **安装完即中文**：主界面、菜单、对话框和托盘程序均为简体中文，无需二次汉化。
-- **官方原版内核**：内嵌官方安装包静默安装，不精简组件，不修改 `vmwarebase.dll`，不含 SLIC / MSDM / Mac 解锁等任何修改。
+- **安装完即中文**：中文安装向导、主界面菜单/对话框、`vmware.vmsg` 词条（每版目标键 100% 覆盖）、系统托盘、虚拟网络编辑器和中文卸载入口全覆盖，无需二次汉化。
+- **官方原版内核**：内嵌官方安装包静默安装，不精简组件，不含 SLIC / MSDM / Mac 解锁等任何修改。仅为虚拟网络编辑器汉化对 `vmwarebase.dll` 语言判定和 `vmnetcfg.exe` 对话框标题做按 build 锁定的最小补丁（见汉化原理）。
 - **可完整恢复**：被替换的原文件自动备份到安装目录 `backup-zh_CN\<时间戳>\`，卸载时先恢复英文原文件，再卸载官方版。
 - **版本严格对应**：构建时校验官方包与汉化资源的大小和 SHA256，版本对不上直接中止，绝不跨版本套用资源。
 - **支持静默安装**：`VMware-Workstation-Full-<版本>-<build>.exe /S`。
@@ -68,27 +66,33 @@ VMware Workstation 自 25H2 起不再提供简体中文界面，官方仅提供�
 3. 安装程序静默安装官方版（自动接受 VMware 许可协议）并套用汉化，整个过程需要几分钟，请勿关闭。
 4. 完成后从桌面或开始菜单快捷方式打开 VMware，界面即为简体中文。如提示需要重启，请先重启电脑再打开。
 
+安装目录可自定义：带空格、中文、括号、深层路径、非 C 盘和末尾带反斜杠均可（CI 已覆盖验证）。已装官方英文版或旧版本时可直接运行中文安装包覆盖/升级到同一目录；重复运行中文安装包会保留首次备份的原始文件。VMware 或虚拟机正在运行时安装程序会提示关闭并中止，不会强行安装。静默安装：`VMware-Workstation-Full-<版本>-<build>.exe /S`，自定义目录用 `/S /D=<目录>`（`/D=` 必须在最后且目录不加引号，如 `/S /D=D:\VMware Workstation`）。官方安装返回 3010 表示成功但需重启，汉化会先套用完成，重启后再打开 VMware；官方安装失败（非 0/3010）时不会套用汉化并会报错。
+
 ## 卸载方法
 
 在 Windows「设置 → 应用」中卸载「VMware Workstation Pro \<版本\> 简体中文版」：卸载程序会先恢复英文原文件、移除默认语言设置，再静默卸载 VMware 官方版。
 
-请勿直接卸载官方的「VMware Workstation」条目，否则汉化备份和语言设置会残留。
+请勿直接卸载官方的「VMware Workstation」条目，否则安装目录下的 `backup-zh_CN`、`messages\zh_CN`、中文卸载入口和 `preferences.ini` 中的 `pref.locale` 会残留；如已这样卸载，手动删除安装目录残留文件夹、注册表 `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\VMwareWorkstation-zh_CN` 项，并移除 `pref.locale` 行即可。
 
 ## 汉化原理
 
-按 [Lunsit/VMware-Workstation-zh_CN](https://github.com/Lunsit/VMware-Workstation-zh_CN) 的完整汉化方式部署：
+按 [Lunsit/VMware-Workstation-zh_CN](https://github.com/Lunsit/VMware-Workstation-zh_CN) 的完整汉化方式部署，虚拟网络编辑器补丁方法参考 [FUHUACHEN0803/VMware-Workstation-zh_CN](https://github.com/FUHUACHEN0803/VMware-Workstation-zh_CN) 并按每个 build 独立定位验证：
 
 | 步骤 | 内容 |
 | --- | --- |
-| 语言文件 | `vmui-zh_CN.dll`、`vmappsdk-zh_CN.dll`、`vmware.vmsg` 复制到安装目录 `messages\zh_CN` |
-| 托盘程序 | 替换为中文 `vmware-tray.exe`（按版本配置决定是否替换） |
+| 语言文件 | `vmui-zh_CN.dll`、`vmappsdk-zh_CN.dll`、`vmware.vmsg` 复制到安装目录 `messages\zh_CN`；`vmware.vmsg` 在构建时按目标版官方词条键集合生成并校验 100% 覆盖与占位符一致 |
+| 托盘程序 | 26H1u1 / 26H2 替换为中文 `vmware-tray.exe`；26H1 官方托盘自带简体中文资源，保留官方托盘不降级 |
+| 虚拟网络编辑器 | 校验 `vmwarebase.dll` 原始哈希后，将 `Locale_GetUserLanguage` 中使 `vmnetcfg` 跳过语言表查询的条件跳转改为 NOP，使其正常返回 `zh_CN`；`vmnetcfg.exe` 对话框标题改为「虚拟网络编辑器」。哈希不一致自动跳过补丁，绝不盲打 |
 | 默认语言 | 当前用户 `%APPDATA%\VMware\preferences.ini` 设置 `pref.locale = "zh_CN"`，保留文件其它内容 |
-| 备份恢复 | 原文件备份到 `backup-zh_CN\<时间戳>\` 并写清单，卸载时按清单恢复 |
+| 备份恢复 | 被替换/补丁的原文件备份到 `backup-zh_CN\<时间戳>\` 并写清单，卸载时按清单恢复后再卸载官方版 |
+
+各版汉化资源来源：26H1 为 26H1u1 完整汉化资源（资源 ID 与 26H1 日文资源逐项一致）加按目标键校验的词条；26H1u1 / 26H2 为与各自 build 精确对应的完整汉化资源。
 
 ## 已知限制
 
 - **未做代码签名**：汉化改动资源后 Broadcom 官方签名失效，私钥不在我们手里无法恢复。首次运行时 SmartScreen 若弹「未知发布者」，先用 `SHA256SUMS.txt` 核对哈希（PowerShell：`Get-FileHash .\VMware-Workstation-Full-26H2-25993741.exe -Algorithm SHA256`），一致后再点「更多信息 → 仍要运行」；哈希对不上不要运行，重新下载。
-- `pref.locale` 方式下，虚拟网络编辑器等个别组件可能仍显示英文，主界面和托盘为简体中文。
+- 虚拟网络编辑器补丁会使 `vmwarebase.dll` 与 `vmnetcfg.exe` 的 Broadcom 官方签名失效，个别杀毒软件可能误报；补丁按 build 锁定，目标文件哈希不一致时自动跳过（此时网络编辑器可能为英文，主界面不受影响）。
+- 各版均已通过 CI 静默安装冒烟矩阵（默认/自定义带空格等目录、重复安装、文件/哈希/补丁/备份/卸载入口；26H2 另覆盖中文/括号/深层/尾斜杠路径、官方覆盖、旧版升级、运行中中止、官方卸载残留），但图形向导本身和真实机器上的 GUI 显示效果仍以首次实际安装为准；如发现个别界面未汉化，请带版本和截图反馈。
 - 默认语言只写入安装时当前 Windows 用户的配置；其它用户首次打开若为英文，在自己的 `preferences.ini` 中加入一行 `pref.locale = "zh_CN"` 即可。
 - 升级或重装官方版会覆盖汉化文件，升级后请重新运行对应版本的中文安装包。
 
@@ -97,23 +101,25 @@ VMware Workstation 自 25H2 起不再提供简体中文界面，官方仅提供�
 仓库只放代码，不放官方安装包和汉化 DLL。版本信息集中在 [`versions.json`](versions.json)：
 
 ```powershell
-# 需要 Windows + NSIS 3（choco install nsis -y）
+# 需要 Windows + NSIS 3 + 7-Zip + Python（choco install nsis 7zip -y）
 ./build.ps1 -Version 26H2
 # 产物：dist/VMware-Workstation-Full-26H2-25993741.exe 与 dist/SHA256SUMS.txt
 ```
 
-GitHub Actions 工作流 `Build zh_CN installer` 仅手动触发，在版本下拉框中选择要构建的版本：Windows runner 上下载并校验输入、编译、静默安装冒烟测试，通过后发布到与版本标签同名的 release，资产文件名与官方文件名相同。
+GitHub Actions 工作流 `Build zh_CN installer` 无需选择版本：触发即用 matrix 并行构建全部三版（26H1 / 26H1u1 / 26H2），每版独立全量冒烟矩阵测试并发布到各自 release，一版失败不取消其余版本，汇总 job 输出三版结果表。本地单版调试仍可用 `./build.ps1 -Version <版本>`。
+
 
 ## 添加新版本
 
 以新增 27H1 为例，只需加一条配置，不用改脚本：
 
 1. 把 27H1 官方安装包上传到 [`official`](https://github.com/MinimaxFlora/VMwareWorkstation-zh_CN/releases/tag/official) release。
-2. 准备与该 build **严格对应**的 zh_CN 汉化资源，固定来源仓库 commit 和目录；绝不能拿上一版的 DLL 凑数。
-3. 在 `versions.json` 按现有条目格式新增一条：标签、产品版本、build、官方文件名/大小/SHA256、汉化资源来源与每个文件的大小/SHA256、是否替换托盘，并把 `ready` 设为 `true`。官方包地址固定为 `https://github.com/MinimaxFlora/VMwareWorkstation-zh_CN/releases/download/official/<官方文件名>`。
-4. 在工作流版本选项中加入新标签，手动触发构建；中文包会发布到同名 tag 的 release。
+2. 准备与该 build 对应的 zh_CN 汉化资源并固定来源仓库 commit 和目录；如需复用相邻版本资源，必须先逐项核对资源 ID 与词条键集合并在配置说明中写明依据，绝不能无证据套用。
+3. 从官方包只读提取 `vmwarebase.dll` / `vmnetcfg.exe`，独立定位语言判定补丁模式并确认唯一，记录偏移、原字节、补丁字节和补丁前后 SHA256；模式找不到或不唯一时不要硬套其它版本偏移。
+4. 在 `versions.json` 按现有条目格式新增一条：标签、产品版本、build、架构、默认安装目录、官方文件名/大小/SHA256、汉化资源来源与每个文件的大小/SHA256、托盘策略、词条生成校验值、补丁数据，并把 `ready` 设为 `true`。官方包地址固定为 `https://github.com/MinimaxFlora/VMwareWorkstation-zh_CN/releases/download/official/<官方文件名>`。
+5. 在工作流版本选项中加入新标签，手动触发构建；中文包会发布到同名 tag 的 release。构建会生成并校验该版 `vmware.vmsg`（目标键 100% 覆盖、占位符一致），冒烟测试通过后才发布。
 
-配置未补全（`ready` 为 `false` 或缺字段）时构建会明确报错并列出缺什么，不会用其它版本的包或资源顶替。26H1 目前即处于此状态，等待官方包确定后再补全。
+配置未补全（`ready` 为 `false` 或缺字段）时构建会明确报错并列出缺什么，不会用其它版本的包或资源顶替。
 
 ## 仓库结构
 
@@ -123,6 +129,9 @@ GitHub Actions 工作流 `Build zh_CN installer` 仅手动触发，在版本下�
 | `build.ps1` | 下载并校验输入，调用 NSIS 编译中文安装包 |
 | `installer/` | NSIS 安装脚本、语言设置脚本、安装说明 |
 | `scripts/smoke-test.ps1` | CI 静默安装冒烟测试 |
+| `scripts/merge-vmsg.py` | 按目标版键集合生成并校验 `vmware.vmsg` |
+| `installer/Apply-Patches.ps1` | 虚拟网络编辑器补丁应用与恢复 |
+| `localization/vmsg-manual.json` | 无现成译文的词条人工补译 |
 | `.github/workflows/build.yml` | 手动触发的构建与发布工作流 |
 
 ## 致谢

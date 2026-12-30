@@ -5,3 +5,5 @@ dist/
 *.dll
 *.vmsg
 *.download
+__pycache__/
+release-notes.md

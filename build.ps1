@@ -44,9 +44,16 @@ Assert-ConfigValue 'official.fileName' $entry.official.fileName
 Assert-ConfigValue 'official.url' $entry.official.url
 Assert-ConfigValue 'official.size' $entry.official.size
 Assert-ConfigValue 'official.sha256' $entry.official.sha256
+Assert-ConfigValue 'architecture' $entry.architecture
+Assert-ConfigValue 'defaultInstallDir' $entry.defaultInstallDir
 Assert-ConfigValue 'localization.repository' $entry.localization.repository
 Assert-ConfigValue 'localization.commit' $entry.localization.commit
 Assert-ConfigValue 'localization.directory' $entry.localization.directory
+Assert-ConfigValue 'localization.vmsg.generated.sha256' $entry.localization.vmsg.generated.sha256
+Assert-ConfigValue 'patches.vmwarebase.originalSha256' $entry.patches.vmwarebase.originalSha256
+Assert-ConfigValue 'patches.vmwarebase.patchedSha256' $entry.patches.vmwarebase.patchedSha256
+Assert-ConfigValue 'patches.vmnetcfg.originalSha256' $entry.patches.vmnetcfg.originalSha256
+Assert-ConfigValue 'patches.vmnetcfg.patchedSha256' $entry.patches.vmnetcfg.patchedSha256
 $requiredFiles = @('vmui-zh_CN.dll', 'vmappsdk-zh_CN.dll', 'vmware.vmsg')
 if ($entry.localization.replaceTray) { $requiredFiles += 'vmware-tray.exe' }
 foreach ($required in $requiredFiles) {
@@ -68,8 +75,13 @@ if ($entry.official.fileName -notlike "*$($entry.label)*" -or
 if ($entry.official.url -notlike "*/releases/download/official/$($entry.official.fileName)") {
     throw "Official URL must follow the fixed pattern .../releases/download/official/<official file name>. Build aborted."
 }
-if ($entry.localization.directory -notlike "*$($entry.label)*") {
-    throw "Localization directory '$($entry.localization.directory)' does not contain label '$($entry.label)'. Build aborted."
+# Approved resource reuse is pinned per version, so the directory name is not the gate.
+if ($entry.architecture -notin @('x86', 'x64')) {
+    throw "Architecture '$($entry.architecture)' is not x86 or x64. Build aborted."
+}
+$expectedInstallDir = if ($entry.architecture -eq 'x86') { 'ProgramFilesX86' } else { 'ProgramFiles64' }
+if ($entry.defaultInstallDir -ne $expectedInstallDir) {
+    throw "defaultInstallDir '$($entry.defaultInstallDir)' does not match architecture '$($entry.architecture)'. Build aborted."
 }
 foreach ($file in @($entry.official) + @($entry.localization.files)) {
     if ($file.sha256 -notmatch '^[0-9a-f]{64}$' -or $file.size -le 0) {
@@ -81,6 +93,7 @@ if (-not $PayloadDir) { $PayloadDir = Join-Path $repoRoot "build\payload\$Versio
 if (-not $OutputDir) { $OutputDir = Join-Path $repoRoot 'dist' }
 $zhDir = Join-Path $PayloadDir 'zh_CN'
 New-Item -ItemType Directory -Path $zhDir -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $PayloadDir 'vmsg') -Force | Out-Null
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 
 $inputs = @(
@@ -93,13 +106,28 @@ $inputs = @(
     }
 )
 foreach ($file in $entry.localization.files) {
-    $targetDir = if ($file.target -eq 'zh_CN') { $zhDir } else { $PayloadDir }
+    $targetDir = switch ($file.target) {
+        'zh_CN' { $zhDir }
+        'vmsg-base' { Join-Path $PayloadDir 'vmsg' }
+        default { $PayloadDir }
+    }
     $inputs += @{
         Name   = $file.name
         Url    = "https://raw.githubusercontent.com/$($entry.localization.repository)/$($entry.localization.commit)/$($entry.localization.directory)/$($file.name)"
         Path   = Join-Path $targetDir $file.name
         Size   = [long]$file.size
         Sha256 = $file.sha256
+    }
+}
+
+if ($entry.localization.vmsg.supplement) {
+    $supplement = $entry.localization.vmsg.supplement
+    $inputs += @{
+        Name   = 'vmware.vmsg (supplement)'
+        Url    = "https://raw.githubusercontent.com/$($supplement.repository)/$($supplement.commit)/$($supplement.directory)/$($supplement.name)"
+        Path   = Join-Path $PayloadDir 'vmsg\vmware-supplement.vmsg'
+        Size   = [long]$supplement.size
+        Sha256 = $supplement.sha256
     }
 }
 
@@ -130,6 +158,73 @@ foreach ($inputFile in $inputs) {
     Write-Output "OK: $($inputFile.Name) SHA256 $($inputFile.Sha256)"
 }
 
+# Generating vmsg from the official package keeps key coverage from drifting silently.
+$sevenZip = $null
+$command = Get-Command 7z.exe -ErrorAction SilentlyContinue
+if ($command) { $sevenZip = $command.Source }
+if (-not $sevenZip) {
+    foreach ($candidate in @(
+        "$env:ProgramFiles\7-Zip\7z.exe",
+        "${env:ProgramFiles(x86)}\7-Zip\7z.exe"
+    )) {
+        if (Test-Path -LiteralPath $candidate) { $sevenZip = $candidate; break }
+    }
+}
+if (-not $sevenZip) {
+    throw '7z.exe not found. Install 7-Zip first (for example: choco install 7zip -y); it extracts the target vmsg key set from the official installer.'
+}
+$extractDir = Join-Path $PayloadDir 'extract'
+New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
+$officialPath = Join-Path $PayloadDir $entry.official.fileName
+# 7-Zip warns on the bootstrapper overlay; size and hash below are the actual gate.
+& $sevenZip e -y "-o$extractDir" $officialPath 'Workstation.cab' | Out-Null
+$cabPath = Join-Path $extractDir 'Workstation.cab'
+if (-not (Test-Path -LiteralPath $cabPath)) {
+    throw "Workstation.cab could not be extracted from $($entry.official.fileName)."
+}
+& $sevenZip e -y "-o$extractDir" $cabPath '_vmware.vmsg_ja' '_vmware.vmsg_es' | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Extracting target vmsg files failed: $LASTEXITCODE" }
+foreach ($target in @(
+    @{ Name = '_vmware.vmsg_ja'; Size = [long]$entry.localization.vmsg.targetJa.size; Sha256 = $entry.localization.vmsg.targetJa.sha256 },
+    @{ Name = '_vmware.vmsg_es'; Size = [long]$entry.localization.vmsg.targetEs.size; Sha256 = $entry.localization.vmsg.targetEs.sha256 }
+)) {
+    $targetPath = Join-Path $extractDir $target.Name
+    if (-not (Test-Path -LiteralPath $targetPath) -or
+        (Get-Item -LiteralPath $targetPath).Length -ne $target.Size -or
+        (Get-FileHash -LiteralPath $targetPath -Algorithm SHA256).Hash.ToLowerInvariant() -ne $target.Sha256) {
+        throw "Target vmsg $($target.Name) does not match versions.json for $Version. Build aborted."
+    }
+}
+$python = Get-Command python.exe -ErrorAction SilentlyContinue
+if (-not $python) { $python = Get-Command python3.exe -ErrorAction SilentlyContinue }
+if (-not $python) { throw 'python.exe not found; it runs scripts/merge-vmsg.py.' }
+$mergeArgs = @(
+    (Join-Path $repoRoot 'scripts\merge-vmsg.py'),
+    '--target-ja', (Join-Path $extractDir '_vmware.vmsg_ja'),
+    '--target-es', (Join-Path $extractDir '_vmware.vmsg_es'),
+    '--base', (Join-Path $PayloadDir 'vmsg\vmware.vmsg'),
+    '--manual', (Join-Path $repoRoot 'localization\vmsg-manual.json'),
+    '--output', (Join-Path $zhDir 'vmware.vmsg'),
+    '--report', (Join-Path $PayloadDir 'vmsg-report.json')
+)
+if ($entry.localization.vmsg.supplement) {
+    $mergeArgs += @('--supplement', (Join-Path $PayloadDir 'vmsg\vmware-supplement.vmsg'))
+}
+& $python.Source @mergeArgs
+if ($LASTEXITCODE -ne 0) { throw "merge-vmsg.py failed with exit code $LASTEXITCODE." }
+$generatedPath = Join-Path $zhDir 'vmware.vmsg'
+$generatedSize = (Get-Item -LiteralPath $generatedPath).Length
+$generatedHash = (Get-FileHash -LiteralPath $generatedPath -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($generatedSize -ne [long]$entry.localization.vmsg.generated.size -or
+    $generatedHash -ne $entry.localization.vmsg.generated.sha256) {
+    throw "Generated vmware.vmsg mismatch: size $generatedSize, SHA256 $generatedHash (expected $($entry.localization.vmsg.generated.size), $($entry.localization.vmsg.generated.sha256)). Build aborted."
+}
+Write-Output "OK: generated vmware.vmsg SHA256 $generatedHash"
+
+# Patch offsets stay only in versions.json, passed to NSIS via this generated file.
+$entry.patches | ConvertTo-Json -Depth 5 |
+    Set-Content -LiteralPath (Join-Path $PayloadDir 'patch-config.json') -Encoding UTF8
+
 $makensis = $null
 $command = Get-Command makensis.exe -ErrorAction SilentlyContinue
 if ($command) { $makensis = $command.Source }
@@ -154,7 +249,7 @@ $outputPath = Join-Path $OutputDir $outputName
 $scriptPath = Join-Path $repoRoot 'installer\VMwareWorkstation-zh_CN.nsi'
 $replaceTray = if ($entry.localization.replaceTray) { '1' } else { '0' }
 Write-Output "Compiling $outputName with $makensis ..."
-& $makensis /V3 `
+$makensisOutput = & $makensis /V3 `
     "/DPAYLOAD_DIR=$PayloadDir" `
     "/DOUTPUT_FILE=$outputPath" `
     "/DVERSION_LABEL=$($entry.label)" `
@@ -162,8 +257,14 @@ Write-Output "Compiling $outputName with $makensis ..."
     "/DBUILD_NUMBER=$($entry.build)" `
     "/DOFFICIAL_EXE=$($entry.official.fileName)" `
     "/DREPLACE_TRAY=$replaceTray" `
-    $scriptPath
-if ($LASTEXITCODE -ne 0) { throw "makensis failed with exit code $LASTEXITCODE." }
+    "/DDEFAULT_INSTALL_DIR=$($entry.defaultInstallDir)" `
+    $scriptPath 2>&1
+$makensisExit = $LASTEXITCODE
+$makensisOutput | ForEach-Object { Write-Output $_ }
+if ($makensisExit -ne 0) { throw "makensis failed with exit code $makensisExit." }
+if ($makensisOutput -match 'warning') {
+    throw 'makensis produced warnings; the build gate requires zero warnings.'
+}
 if (-not (Test-Path -LiteralPath $outputPath)) {
     throw "Installer was not produced: $outputPath"
 }

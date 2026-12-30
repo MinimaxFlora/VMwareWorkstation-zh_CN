@@ -28,10 +28,9 @@
       still fail the build clearly
 - [ ] No binaries (official installer, DLLs, built exe) committed
 - [ ] No secrets (passwords, tokens, certificates) in code, docs, or logs
-- [ ] No `vmwarebase.dll` patching, SLIC/MSDM/Mac unlock, or component removal
+- [ ] No SLIC/MSDM/Mac unlock or component removal; any `vmwarebase.dll` patch stays limited to the per-build Virtual Network Editor localization
 
 ## Documentation
 
-- [ ] All five READMEs updated together (fully translated, no English
-      fallback), or no user-facing change
+- [ ] README.md updated, or no user-facing change
 - [ ] `CHANGELOG.md` updated, or no notable change

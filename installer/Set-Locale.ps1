@@ -9,13 +9,20 @@
 param(
     [Parameter(Mandatory = $true)]
     [ValidateSet('Set', 'Remove')]
-    [string]$Mode
+    [string]$Mode,
+    [string]$PreferencesFile
 )
 
 $ErrorActionPreference = 'Stop'
 $localeLine = 'pref.locale = "zh_CN"'
-$prefDir = Join-Path $env:APPDATA 'VMware'
-$prefFile = Join-Path $prefDir 'preferences.ini'
+if ($PreferencesFile) {
+    $prefFile = $PreferencesFile
+    $prefDir = Split-Path $prefFile -Parent
+}
+else {
+    $prefDir = Join-Path $env:APPDATA 'VMware'
+    $prefFile = Join-Path $prefDir 'preferences.ini'
+}
 
 function Read-PreferencesFile {
     param([string]$Path)

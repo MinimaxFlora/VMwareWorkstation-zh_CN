@@ -1,0 +1,7 @@
+{
+  "msg.cui.restrictedVM.errorMsg.unsupported": "不支持受限制的虚拟机。",
+  "msg.migrate.multiwriter.delayed.filter.attach.failed": "目标上的延迟筛选器连接失败。|0A",
+  "msg.vmui.wsProFmt": "%1$s Pro",
+  "msg.vvtd.dvxNotSupported": "VT-D 虚拟化与当前虚拟机版本“%1$d”的增强型 DirectPath I/O 不兼容，无法打开虚拟机电源。需要最低版本“%2$d”。",
+  "msg.wui.dialog.about.productDesc": "%1$s %2$s"
+}

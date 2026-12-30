@@ -231,7 +231,7 @@ def build(label: str, entry: dict) -> dict:
         "files": [name for name, _ in file_hashes] + ["使用说明.txt", "SHA256SUMS.txt"],
         "vmsgCoverage": coverage,
     }
-    print(json.dumps(result, ensure_ascii=False))
+    print(json.dumps(result, ensure_ascii=True))
     return result
 
 

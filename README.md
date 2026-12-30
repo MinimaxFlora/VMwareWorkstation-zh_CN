@@ -6,6 +6,9 @@
 
 为 VMware Workstation 官方版补齐简体中文界面：每版一个汉化包 zip，纯文件替换，没有安装程序、没有脚本。
 
+> [!TIP]
+> 第一次操作请看手把手教程：[docs/使用教程.md](docs/使用教程.md)（零基础向：装官方版、复制汉化、设置语言、恢复英文、常见问题）。
+
 > [!IMPORTANT]
 > 本项目为非官方汉化项目，与 Broadcom / VMware 官方无关。VMware、VMware Workstation 是 Broadcom 旗下 VMware 的商标。
 
@@ -77,6 +80,7 @@ python3 scripts/package.py 26H2     # 单版
 | `scripts/merge-vmsg.py` | 按目标版键集合生成并校验 `vmware.vmsg` |
 | `localization/vmsg-manual.json` | 无现成译文的词条人工补译 |
 | `tests/test_merge_vmsg.py` | 词条合并单元测试 |
+| `docs/使用教程.md` | 零基础手把手使用教程 |
 
 ## 致谢
 

@@ -20,3 +20,6 @@ All notable changes to this project are documented here. The format follows
   reboot first when the official installer asks (exit code 3010), verify
   the English build starts, then copy the pack; mixed-version official
   files (entry-point error in `vmwarecui.dll`) need a repair install.
+- Virtual Network Editor patch now forces the zh-CN language ID instead
+  of only removing the locale short-circuit, so it shows Chinese even
+  when the Windows user language is not Chinese (verified in CI).

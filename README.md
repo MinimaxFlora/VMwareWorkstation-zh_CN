@@ -31,8 +31,8 @@
 3. 以管理员身份打开 PowerShell，结束 VMware 进程并停止服务（某个服务提示不存在可忽略）：
 
    ```powershell
-   Stop-Process -Name vmware,vmware-tray,vmware-authd,vmware-usbarbitrator64,vmnetdhcp,vmnat -Force -ErrorAction SilentlyContinue
    Stop-Service VMAuthdService,VMUSBArbService,"VMware NAT Service",VMnetDHCP -Force -ErrorAction SilentlyContinue
+   Stop-Process -Name vmware,vmware-tray,vmware-authd,vmware-usbarbitrator64,vmnetdhcp,vmnat -Force -ErrorAction SilentlyContinue
    Start-Sleep -Seconds 5
    ```
 
